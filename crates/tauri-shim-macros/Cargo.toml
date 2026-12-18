@@ -1,0 +1,14 @@
+[package]
+name = "llmcc-tauri-shim-macros"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "#[tauri::command] para llmcc-server: deja la función y añade un envoltorio que recibe los argumentos en JSON"
+
+[lib]
+proc-macro = true
+
+[dependencies]
+syn = { version = "2", features = ["full"] }
+quote = "1"
+proc-macro2 = "1"

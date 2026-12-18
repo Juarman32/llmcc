@@ -1,0 +1,5 @@
+0.00.818.936 I srv  llama_server: initializing ...
+0.00.818.948 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.832.501 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.853.898 I srv    load_model: loading model 'C:\AI\models\LFM3-1.7B-Q4_K_M.gguf'
+D:/a/llama.cpp/llama.cpp/ggml/src/ggml-backend.cpp:1372: pre-allocated tensor (cache_k_l2 (view)) in a buffer (Vulkan0) that cannot run the operation (SET_ROWS)

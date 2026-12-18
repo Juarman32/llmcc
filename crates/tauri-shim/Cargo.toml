@@ -1,0 +1,16 @@
+[package]
+name = "llmcc-tauri-shim"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Lo mínimo de la API de Tauri que usan los comandos de LLMCC, para compilarlos en llmcc-server (sin ventanas)"
+
+[lib]
+name = "tauri"
+
+[dependencies]
+llmcc-tauri-shim-macros = { path = "../tauri-shim-macros" }
+serde = "1"
+serde_json = "1"
+tokio = { version = "1", features = ["rt-multi-thread", "sync"] }
+url = "2"

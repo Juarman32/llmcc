@@ -1,0 +1,17 @@
+[workspace]
+resolver = "3"
+members = ["crates/llmcc-core", "crates/llmcc-cli", "crates/fake-llama-server", "crates/focus-dummy", "crates/llmcc-server", "crates/tauri-shim", "crates/tauri-shim-macros", "app/src-tauri"]
+# La app Tauri necesita WebView2/WebKitGTK; se excluye de los comandos por defecto
+# para que `cargo test` funcione en cualquier máquina (CI incluida).
+default-members = ["crates/llmcc-core", "crates/llmcc-cli", "crates/fake-llama-server", "crates/focus-dummy"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true
+opt-level = "s"

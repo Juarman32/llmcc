@@ -1,0 +1,13 @@
+0.00.001.520 I srv  llama_server: initializing ...
+0.00.088.246 I cmn  common_param: common_params_print_info: verbosity = 3 (adjust with the `-lv N` CLI arg)
+0.00.088.739 W srv  server_setup: security: no API key is set and CORS allows all origins (see https://github.com/ggml-org/llama.cpp/pull/25655)
+0.00.092.904 I srv    load_model: loading model 'C:\Users\prueba\AppData\Local\Temp\llmcc-diag\truncado.gguf'
+0.00.143.720 E llama_model_load: error loading model: tensor 'token_embd.weight' data is not within the file bounds, model is corrupted or incomplete
+0.00.143.727 E llama_model_load_from_file_impl: failed to load model
+0.00.148.323 E common_fit_params: encountered an error while trying to fit params to free device memory: failed to load model
+0.00.170.953 E llama_model_load: error loading model: tensor 'token_embd.weight' data is not within the file bounds, model is corrupted or incomplete
+0.00.170.958 E llama_model_load_from_file_impl: failed to load model
+0.00.170.959 E cmn  common_init_: failed to load model 'C:\Users\prueba\AppData\Local\Temp\llmcc-diag\truncado.gguf'
+0.00.170.961 E srv    load_model: failed to load model, 'C:\Users\prueba\AppData\Local\Temp\llmcc-diag\truncado.gguf'
+0.00.171.529 I srv    operator(): operator(): cleaning up before exit...
+0.00.173.334 E srv  server_run_i: exiting due to model loading error

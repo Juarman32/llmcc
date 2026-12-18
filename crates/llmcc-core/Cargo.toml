@@ -1,0 +1,40 @@
+[package]
+name = "llmcc-core"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+directories = "6.0.0"
+keyring = { version = "3", features = ["windows-native"] }
+reqwest = { version = "0.13.5", default-features = false, features = ["json"] }
+rusqlite = { version = "0.43.0", features = ["bundled"] }
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.154"
+serde_yaml = "0.9"
+base64 = "0.22"
+sha2 = { version = "0.11", default-features = false }
+sysinfo = "0.40.5"
+thiserror = "2.0.21"
+tokio = { version = "1.54.1", features = ["process", "time", "io-util", "sync", "macros", "rt-multi-thread", "net", "fs", "signal"] }
+tar = "0.4"
+flate2 = { version = "1", default-features = false, features = ["rust_backend"] }
+zip = { version = "9.9.0", default-features = false, features = ["deflate"] }
+
+[target."cfg(windows)".dependencies]
+windows = { version = "0.101.0", features = ["Win32_Graphics_Dxgi", "Win32_Foundation", "Win32_System_Performance", "Win32_System_JobObjects", "Win32_System_Threading", "Win32_Security", "Win32_UI_WindowsAndMessaging", "Win32_System_RemoteDesktop", "Win32_System_Services", "Win32_System_Registry", "Win32_UI_Shell", "Win32_System_SystemInformation"] }
+
+[target."cfg(windows)".dependencies.reqwest]
+version = "0.13.5"
+default-features = false
+features = ["native-tls"]
+
+# Fuera de Windows: rustls con ring (sin OpenSSL, para un binario estático en Linux).
+[target."cfg(not(windows))".dependencies]
+reqwest = { version = "0.13.5", default-features = false, features = ["rustls-no-provider"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+
+[target."cfg(unix)".dependencies]
+libc = "0.2.191"
+
+[dev-dependencies]
+tempfile = "3.27.0"

@@ -1,0 +1,29 @@
+[package]
+name = "llmcc-server"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "LLMCC Server: LLMCC sin ventana, con la misma interfaz en el navegador (Linux: Proxmox, TrueNAS…)"
+
+[[bin]]
+name = "llmcc-server"
+path = "src/main.rs"
+
+[dependencies]
+# Los comandos de la app de escritorio se compilan tal cual con una cuña de Tauri.
+tauri = { package = "llmcc-tauri-shim", path = "../tauri-shim" }
+llmcc-core = { path = "../llmcc-core" }
+serde = { version = "1", features = ["derive", "rc"] }
+serde_json = "1"
+tokio = { version = "1", features = ["full"] }
+axum = { version = "0.8", default-features = false, features = ["http1", "json", "query", "tokio"] }
+futures-util = { version = "0.3", default-features = false, features = ["std"] }
+tokio-stream = { version = "0.1", features = ["sync"] }
+include_dir = "0.7"
+base64 = "0.22"
+sha2 = "0.11"
+mime_guess = "2"
+getrandom = "0.3"
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(llmcc_server)"] }

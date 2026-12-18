@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024">
+  <defs>
+    <linearGradient id="g" x1="140" y1="260" x2="900" y2="780" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1ff0ff"/>
+      <stop offset="0.45" stop-color="#3b9dff"/>
+      <stop offset="0.78" stop-color="#a24dff"/>
+      <stop offset="1" stop-color="#ff4fd8"/>
+    </linearGradient>
+    <linearGradient id="gl" x1="480" y1="380" x2="760" y2="640" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#4ff6ff"/>
+      <stop offset="1" stop-color="#2a8cff"/>
+    </linearGradient>
+    <radialGradient id="bgglow" cx="0.5" cy="0.5" r="0.6">
+      <stop offset="0" stop-color="#1a1240"/>
+      <stop offset="1" stop-color="#05050b"/>
+    </radialGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="16" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <pattern id="scan" width="8" height="8" patternUnits="userSpaceOnUse">
+      <rect width="8" height="2.2" y="5.8" fill="#05050b" opacity="0.55"/>
+    </pattern>
+    <clipPath id="sq"><rect width="1024" height="1024" rx="224"/></clipPath>
+  </defs>
+  <g clip-path="url(#sq)">
+    <rect width="1024" height="1024" fill="url(#bgglow)"/>
+    <g filter="url(#glow)">
+      <!-- ventanas de atrás (estela) -->
+      <rect x="150" y="300" width="560" height="440" rx="44" fill="none" stroke="url(#g)" stroke-width="22" opacity="0.55"/>
+      <rect x="225" y="270" width="560" height="440" rx="44" fill="none" stroke="url(#g)" stroke-width="24" opacity="0.8"/>
+      <!-- ventana principal -->
+      <rect x="300" y="240" width="574" height="452" rx="46" fill="#07060f" stroke="url(#g)" stroke-width="30"/>
+      <line x1="300" y1="330" x2="874" y2="330" stroke="url(#g)" stroke-width="16" opacity="0.9"/>
+      <circle cx="720" cy="286" r="16" fill="#e9fbff"/>
+      <circle cx="770" cy="286" r="16" fill="#e9fbff"/>
+      <circle cx="820" cy="286" r="16" fill="#ffd9fb"/>
+      <!-- capas -->
+      <path d="M587 400 L707 458 L587 516 L467 458 Z" fill="url(#gl)"/>
+      <path d="M467 506 L587 564 L707 506" fill="none" stroke="url(#gl)" stroke-width="30" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M467 566 L587 624 L707 566" fill="none" stroke="url(#gl)" stroke-width="30" stroke-linejoin="round" stroke-linecap="round" opacity="0.85"/>
+      <!-- trazo inferior -->
+      <path d="M150 800 H874" stroke="url(#g)" stroke-width="20" stroke-linecap="round"/>
+      <path d="M210 846 H820" stroke="url(#g)" stroke-width="12" stroke-linecap="round" opacity="0.7"/>
+    </g>
+    <rect width="1024" height="1024" fill="url(#scan)"/>
+  </g>
+</svg>
