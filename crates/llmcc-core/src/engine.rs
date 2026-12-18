@@ -782,7 +782,7 @@ impl Engine {
             let shared = shared.clone();
             let base = cfg.base_url();
             tokio::spawn(async move {
-                let client = reqwest::Client::builder()
+                let client = crate::http_builder()
                     .timeout(Duration::from_secs(2))
                     .no_proxy()
                     .build()

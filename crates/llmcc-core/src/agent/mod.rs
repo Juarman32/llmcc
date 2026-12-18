@@ -261,7 +261,7 @@ async fn stream_once(
     if let Some(t) = s.max_tokens {
         body["max_tokens"] = json!(t);
     }
-    let client = reqwest::Client::builder()
+    let client = crate::http_builder()
         .timeout(Duration::from_secs(1800))
         .build()
         .map_err(|e| e.to_string())?;
@@ -638,7 +638,7 @@ pub async fn server_model_path(base_url: &str) -> Option<String> {
 }
 
 async fn props(base_url: &str) -> Option<Value> {
-    reqwest::Client::new()
+    crate::http_client()
         .get(format!("{base_url}/props"))
         .timeout(Duration::from_secs(3))
         .send()
@@ -664,7 +664,7 @@ pub fn set_brave_key(key: Option<&str>) -> Result<(), String> {
 
 /// Tokens de un texto según el servidor.
 pub async fn count_tokens(base_url: &str, text: &str) -> Option<u64> {
-    let v: Value = reqwest::Client::new()
+    let v: Value = crate::http_client()
         .post(format!("{base_url}/tokenize"))
         .json(&json!({"content": text}))
         .timeout(Duration::from_secs(10))
@@ -684,7 +684,7 @@ async fn apply_template(base_url: &str, messages: &[Value], tools: &[Value]) -> 
     if !tools.is_empty() {
         body["tools"] = json!(tools);
     }
-    let v: Value = reqwest::Client::new()
+    let v: Value = crate::http_client()
         .post(format!("{base_url}/apply-template"))
         .json(&body)
         .timeout(Duration::from_secs(10))

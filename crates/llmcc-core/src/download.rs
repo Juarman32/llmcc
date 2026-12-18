@@ -67,7 +67,7 @@ pub struct Downloaded {
 
 /// Cliente HTTP con un User-Agent propio (GitHub y HF lo piden).
 pub fn client() -> reqwest::Client {
-    reqwest::Client::builder()
+    crate::http_builder()
         .user_agent(concat!("llmcc/", env!("CARGO_PKG_VERSION")))
         .connect_timeout(std::time::Duration::from_secs(20))
         .build()

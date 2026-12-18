@@ -2503,7 +2503,7 @@ pub fn undo(c: &HermesChange, store: Option<&Store>) -> Result<()> {
 /// ¿Responde el router? (lista de `/v1/models`).
 pub async fn router_models(port: u16) -> Option<Vec<String>> {
     let url = format!("http://127.0.0.1:{port}/v1/models");
-    let r = reqwest::Client::new()
+    let r = crate::http_client()
         .get(url)
         .timeout(std::time::Duration::from_secs(3))
         .send()

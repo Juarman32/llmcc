@@ -47,3 +47,16 @@ pub fn init_tls() {
         let _ = rustls::crypto::ring::default_provider().install_default();
     }
 }
+
+/// Cliente HTTP: asegura antes el proveedor de TLS (en Linux no hay uno por
+/// defecto y sin él reqwest se detiene al crear el cliente).
+pub(crate) fn http_client() -> reqwest::Client {
+    init_tls();
+    reqwest::Client::new()
+}
+
+/// Como [`http_client`], para configurar el cliente.
+pub(crate) fn http_builder() -> reqwest::ClientBuilder {
+    init_tls();
+    reqwest::Client::builder()
+}

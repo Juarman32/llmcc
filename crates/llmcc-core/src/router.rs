@@ -731,7 +731,7 @@ pub async fn serve(dir: PathBuf) -> Result<(), String> {
         cur: Mutex::new(None),
         loading: std::sync::Mutex::new(None),
         req: Mutex::new(()),
-        http: reqwest::Client::builder()
+        http: crate::http_builder()
             .no_proxy()
             .build()
             .map_err(|e| e.to_string())?,

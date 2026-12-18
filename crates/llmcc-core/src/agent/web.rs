@@ -264,7 +264,7 @@ pub fn parse_ddg(html: &str) -> Vec<Hit> {
 }
 
 pub fn client() -> reqwest::Client {
-    reqwest::Client::builder()
+    crate::http_builder()
         .user_agent(UA)
         .timeout(std::time::Duration::from_secs(25))
         .build()
