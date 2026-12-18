@@ -15,6 +15,7 @@ fn free_port() -> u16 {
 
 #[tokio::test]
 async fn router_serves_models_and_switches_profiles() {
+    llmcc_core::init_tls();
     let dir = tempfile::tempdir().unwrap();
     let (rp, lp) = (free_port(), free_port());
     let fake = std::path::PathBuf::from(env!("CARGO_BIN_EXE_fake-llama-server"));

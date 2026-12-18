@@ -27,7 +27,9 @@ foreach ($pair in @(@("x86_64-unknown-linux-musl", "x86_64"), @("aarch64-unknown
   Copy-Item "$target\$t\release\llmcc-server" $stage
   Copy-Item "$root\server\install.sh" $stage
   $tgz = "$out\llmcc-server-linux-$a.tar.gz"
-  tar -czf $tgz -C $stage llmcc-server install.sh
+  # El tar de Windows (bsdtar): el de Git Bash no entiende las rutas C:\.
+  & "$env:SystemRoot\System32\tar.exe" -czf $tgz -C $stage llmcc-server install.sh
+  if ($LASTEXITCODE) { throw "tar $a" }
   $h = (Get-FileHash $tgz -Algorithm SHA256).Hash.ToLower()
   "$h  llmcc-server-linux-$a.tar.gz" | Set-Content -NoNewline -Encoding ascii "$tgz.sha256"
   Remove-Item -Recurse -Force $stage
