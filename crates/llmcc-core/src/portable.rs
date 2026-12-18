@@ -931,6 +931,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(not(windows), ignore = "usa rutas o programas de Windows")]
     fn export_hides_private_data_and_roundtrips() {
         let c = cat();
         let (pr, rec) = (profile(), record());
@@ -1128,6 +1129,7 @@ benchmark:
     }
 
     #[test]
+    #[cfg_attr(not(windows), ignore = "usa rutas o programas de Windows")]
     fn finds_the_model_by_file() {
         let rec = record();
         let f = ProfileFile {

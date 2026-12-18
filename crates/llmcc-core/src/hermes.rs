@@ -2748,6 +2748,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(not(windows), ignore = "usa rutas o programas de Windows")]
     fn reads_router_and_hermes() {
         let (_d, p) = setup();
         let st = state(&p).unwrap();
@@ -2977,6 +2978,7 @@ mod tests {
 
     /// Corregir una entrada de LLMCC (p. ej. KV f32 → f16) sin tocar nada más; se deshace.
     #[test]
+    #[cfg_attr(not(windows), ignore = "usa rutas o programas de Windows")]
     fn load_errors_from_router_logs() {
         // Dos arranques: el primero falló, el último también (Qwen4 con b12701).
         let log = "\

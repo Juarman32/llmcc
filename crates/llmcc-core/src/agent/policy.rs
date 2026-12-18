@@ -391,6 +391,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg_attr(not(windows), ignore = "usa rutas o programas de Windows")]
     fn modes_and_folders() {
         let d = tempfile::tempdir().unwrap();
         let ok = d.path().join("a.txt");

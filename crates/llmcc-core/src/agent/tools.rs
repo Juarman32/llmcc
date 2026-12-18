@@ -1270,6 +1270,7 @@ mod tests {
     }
 
     #[tokio::test]
+    #[cfg_attr(not(windows), ignore = "usa rutas o programas de Windows")]
     async fn terminal_timeout_and_output() {
         let d = tempfile::tempdir().unwrap();
         let c = ctx(d.path());
