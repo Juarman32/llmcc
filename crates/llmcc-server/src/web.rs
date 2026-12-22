@@ -299,13 +299,37 @@ impl Ctx {
     }
 }
 
-fn with_cookie(mut r: Response, token: Option<&str>) -> Response {
+/// IP de quien pide. Detrás de un proxy en este mismo equipo (`tailscale
+/// serve`, Caddy, nginx) todo llega desde 127.0.0.1: entonces vale la de
+/// `X-Forwarded-For`, que solo se cree si la conexión es local.
+fn client_ip(addr: SocketAddr, h: &HeaderMap) -> IpAddr {
+    if addr.ip().is_loopback()
+        && let Some(ip) = h
+            .get("x-forwarded-for")
+            .and_then(|v| v.to_str().ok())
+            .and_then(|v| v.split(',').next())
+            .and_then(|v| v.trim().parse::<IpAddr>().ok())
+    {
+        return ip;
+    }
+    addr.ip()
+}
+
+/// Detrás de un proxy HTTPS (`tailscale serve`), la cookie va con `Secure`.
+fn is_https(h: &HeaderMap) -> bool {
+    h.get("x-forwarded-proto")
+        .and_then(|v| v.to_str().ok())
+        .is_some_and(|v| v.eq_ignore_ascii_case("https"))
+}
+
+fn with_cookie(mut r: Response, token: Option<&str>, h: &HeaderMap) -> Response {
+    let secure = if is_https(h) { "; Secure" } else { "" };
     let v = match token {
         Some(t) => format!(
-            "{COOKIE}={t}; Path=/; HttpOnly; SameSite=Strict; Max-Age={}",
+            "{COOKIE}={t}; Path=/; HttpOnly; SameSite=Strict{secure}; Max-Age={}",
             SESSION_TTL.as_secs()
         ),
-        None => format!("{COOKIE}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0"),
+        None => format!("{COOKIE}=; Path=/; HttpOnly; SameSite=Strict{secure}; Max-Age=0"),
     };
     if let Ok(h) = HeaderValue::from_str(&v) {
         r.headers_mut().insert(header::SET_COOKIE, h);
@@ -364,9 +388,11 @@ struct SetupReq {
 async fn auth_setup(
     State(ctx): Shared,
     ConnectInfo(addr): ConnectInfo<SocketAddr>,
+    h: HeaderMap,
     axum::Json(r): axum::Json<SetupReq>,
 ) -> Response {
-    if let Err(e) = ctx.too_many(addr.ip()) {
+    let ip = client_ip(addr, &h);
+    if let Err(e) = ctx.too_many(ip) {
         return e;
     }
     let want = ctx.setup_code.lock().unwrap().clone();
@@ -383,7 +409,7 @@ async fn auth_setup(
         got
     };
     if !eq_ct(&got, &want) {
-        ctx.failed(addr.ip());
+        ctx.failed(ip);
         return bad(StatusCode::FORBIDDEN, "El código no es correcto.");
     }
     let user = r.user.trim();
@@ -409,12 +435,9 @@ async fn auth_setup(
     *ctx.cfg.write().unwrap() = config::load(&ctx.home);
     *ctx.setup_code.lock().unwrap() = None;
     let _ = std::fs::remove_file(ctx.home.join(SETUP_FILE));
-    llmcc_core::applog::write(
-        "app",
-        &format!("cuenta «{user}» creada desde {}", addr.ip()),
-    );
+    llmcc_core::applog::write("app", &format!("cuenta «{user}» creada desde {}", ip));
     let t = ctx.new_session(user);
-    with_cookie(axum::Json(true).into_response(), Some(&t))
+    with_cookie(axum::Json(true).into_response(), Some(&t), &h)
 }
 
 #[derive(Deserialize)]
@@ -426,9 +449,11 @@ struct LoginReq {
 async fn auth_login(
     State(ctx): Shared,
     ConnectInfo(addr): ConnectInfo<SocketAddr>,
+    h: HeaderMap,
     axum::Json(r): axum::Json<LoginReq>,
 ) -> Response {
-    if let Err(e) = ctx.too_many(addr.ip()) {
+    let ip = client_ip(addr, &h);
+    if let Err(e) = ctx.too_many(ip) {
         return e;
     }
     let c = ctx.cfg.read().unwrap().clone();
@@ -437,25 +462,22 @@ async fn auth_login(
         .await
         .unwrap_or(false);
     if !ok {
-        ctx.failed(addr.ip());
-        llmcc_core::applog::write(
-            "app",
-            &format!("inicio de sesión fallido desde {}", addr.ip()),
-        );
+        ctx.failed(ip);
+        llmcc_core::applog::write("app", &format!("inicio de sesión fallido desde {}", ip));
         return bad(
             StatusCode::UNAUTHORIZED,
             "Usuario o contraseña incorrectos.",
         );
     }
     let t = ctx.new_session(r.user.trim());
-    with_cookie(axum::Json(true).into_response(), Some(&t))
+    with_cookie(axum::Json(true).into_response(), Some(&t), &h)
 }
 
 async fn auth_logout(State(ctx): Shared, h: HeaderMap) -> Response {
     if let Some(t) = cookie_token(&h) {
         ctx.sessions.lock().unwrap().remove(&t);
     }
-    with_cookie(axum::Json(true).into_response(), None)
+    with_cookie(axum::Json(true).into_response(), None, &h)
 }
 
 #[derive(Deserialize)]
@@ -470,6 +492,7 @@ async fn auth_password(
     h: HeaderMap,
     axum::Json(r): axum::Json<PasswordReq>,
 ) -> Response {
+    let ip = client_ip(addr, &h);
     if !ctx.auth {
         return bad(
             StatusCode::CONFLICT,
@@ -479,7 +502,7 @@ async fn auth_password(
     let Some(user) = ctx.user_of(&h) else {
         return bad(StatusCode::UNAUTHORIZED, "Inicia sesión en LLMCC Server");
     };
-    if let Err(e) = ctx.too_many(addr.ip()) {
+    if let Err(e) = ctx.too_many(ip) {
         return e;
     }
     let c = ctx.cfg.read().unwrap().clone();
@@ -488,7 +511,7 @@ async fn auth_password(
         .await
         .unwrap_or(false)
     {
-        ctx.failed(addr.ip());
+        ctx.failed(ip);
         return bad(
             StatusCode::FORBIDDEN,
             "La contraseña actual no es correcta.",
@@ -515,7 +538,7 @@ async fn auth_password(
     ctx.basic_ok.lock().unwrap().clear();
     let t = ctx.new_session(&user);
     llmcc_core::applog::write("app", &format!("contraseña de «{user}» cambiada"));
-    with_cookie(axum::Json(true).into_response(), Some(&t))
+    with_cookie(axum::Json(true).into_response(), Some(&t), &h)
 }
 
 async fn invoke(

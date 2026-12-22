@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { locale } from "../i18n";
   // Terminal de registros (Diagnóstico): lo que hace LLMCC, la salida de cada
   // llama-server y los registros del router de Hermes, con exportar y abrir carpeta.
   import { onDestroy, onMount, tick } from "svelte";
@@ -61,7 +62,7 @@
 
   function when(t: number) {
     const d = new Date(t * 1000);
-    return d.toLocaleString("es-ES", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+    return d.toLocaleString(locale, { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
   }
   const kb = (n: number) => (n < 1024 * 1024 ? `${Math.max(1, Math.round(n / 1024))} KB` : `${(n / 1048576).toFixed(1)} MB`);
 

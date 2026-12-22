@@ -4264,6 +4264,20 @@ fn app_quit(app: tauri::AppHandle) {
     app.exit(0);
 }
 
+/// Textos del menú de la bandeja en el idioma de la interfaz.
+#[cfg(not(llmcc_server))]
+#[tauri::command]
+fn tray_labels(app: tauri::AppHandle, open: String, quit: String) -> CmdResult<()> {
+    use tauri::menu::{Menu, MenuItem};
+    let Some(t) = app.tray_by_id("main") else {
+        return Ok(());
+    };
+    let o = MenuItem::with_id(&app, "open", open, true, None::<&str>).map_err(|e| e.to_string())?;
+    let q = MenuItem::with_id(&app, "quit", quit, true, None::<&str>).map_err(|e| e.to_string())?;
+    let m = Menu::with_items(&app, &[&o, &q]).map_err(|e| e.to_string())?;
+    t.set_menu(Some(m)).map_err(|e| e.to_string())
+}
+
 /// Icono en la bandeja del sistema: la ventana puede quedarse oculta ahí.
 #[cfg(not(llmcc_server))]
 fn tray(app: &tauri::App) -> tauri::Result<()> {
@@ -4345,6 +4359,7 @@ pub fn run() {
         .manage(new_state())
         .invoke_handler(tauri::generate_handler![
             app_quit,
+            tray_labels,
             chat_list,
             chat_create,
             chat_update,

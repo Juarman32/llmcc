@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { locale } from "../i18n";
   // LLMCC Server: Hermes está en otra máquina (p. ej. otro CT por Tailscale).
   // Dos formas de llevarle los modelos del router:
   //  - por SSH con una llave limitada (diff, copia allí y «Deshacer»);
@@ -35,12 +36,13 @@
       "providers:",
       "  ia-llmcc:",
       `    api: ${url}`,
+      ...(st.key ? [`    api_key: ${st.key}`] : []),
       "    discover_models: false",
       "    request_timeout_seconds: 900",
       "    models:",
       ...(ms.length ? ms.flatMap((m) => [`      ${m.id}:`, `        context_length: ${m.ctx ?? m.context_length ?? 65536}`]) : ["      {}"]),
       "model_aliases:",
-      ...ms.flatMap((m) => [`  ${m.id}:`, `    model: ${m.id}`, "    provider: custom", `    base_url: ${url}`]),
+      ...ms.flatMap((m) => [`  ${m.id}:`, `    model: ${m.id}`, "    provider: custom", `    base_url: ${url}`, ...(st.key ? [`    api_key: ${st.key}`] : [])]),
     ];
     return lines.join("\n") + "\n";
   });
@@ -137,7 +139,7 @@
     }
   });
 
-  const fmt = (t: number) => new Date(t * 1000).toLocaleString();
+  const fmt = (t: number) => new Date(t * 1000).toLocaleString(locale);
 </script>
 
 <section class="remote">

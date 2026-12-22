@@ -5,6 +5,9 @@
   import { IS_WEB } from "../lib/edition";
   import { getCloseAction, setCloseAction, type CloseAction } from "../lib/closeAction";
   import Icon from "../lib/Icon.svelte";
+  import { LANGS, savedLang, setLang } from "../i18n";
+
+  const chosenLang = savedLang();
 
   let close = $state<CloseAction>(getCloseAction());
   function setClose(v: CloseAction) {
@@ -73,6 +76,20 @@
       {#if close === "ask"}<p class="small muted">Aún no lo has elegido: la primera vez que pulses la X te lo preguntará (por defecto, minimizar).</p>{/if}
     </section>
   {/if}
+
+  <section class="card">
+    <div class="card-title"><Icon name="chat" size={15} /> <span translate="no">Idioma · Language · 语言</span></div>
+    <div class="opts row" role="radiogroup" aria-label="Idioma">
+      <label class="opt" class:on={!chosenLang}>
+        <input type="radio" name="lang" checked={!chosenLang} onchange={() => setLang(null)} /> <span>Como el sistema</span>
+      </label>
+      {#each LANGS as l}
+        <label class="opt" class:on={chosenLang === l.id}>
+          <input type="radio" name="lang" checked={chosenLang === l.id} onchange={() => setLang(l.id)} /> <span translate="no">{l.name}</span>
+        </label>
+      {/each}
+    </div>
+  </section>
 
   <section class="card">
     <div class="card-title"><Icon name="eye" size={15} /> Tema</div>

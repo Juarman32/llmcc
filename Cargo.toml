@@ -6,7 +6,7 @@ members = ["crates/llmcc-core", "crates/llmcc-cli", "crates/fake-llama-server", 
 default-members = ["crates/llmcc-core", "crates/llmcc-cli", "crates/fake-llama-server", "crates/focus-dummy"]
 
 [workspace.package]
-version = "0.1.0"
+version = "0.1.1"
 edition = "2024"
 license = "MIT OR Apache-2.0"
 

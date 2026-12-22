@@ -158,7 +158,7 @@ pub fn system_prompt(s: &Settings) -> String {
             .map(|c| format!("MCP {} ({} tools)", c.name, c.tools.len())),
     );
     format!(
-        "Eres el asistente local de LLMCC en un PC con Windows 11. Respondes en español, de forma breve y directa.\n\
+        "Eres el asistente local de LLMCC en un PC con Windows 11. Respondes en el idioma en que te escribe el usuario (si no está claro, en español), de forma breve y directa.\n\
          Fecha: {}.\n\
          Herramientas activas: {}.\n\
          Modo: {mode}\n\

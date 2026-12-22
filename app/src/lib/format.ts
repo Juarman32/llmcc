@@ -1,3 +1,4 @@
+import { locale } from "../i18n";
 export const GIB = 1024 ** 3;
 export const MIB = 1024 ** 2;
 
@@ -33,7 +34,7 @@ export function ago(ts: number | null | undefined): string {
   if (s < 2 * 86400) return "ayer";
   if (s < 7 * 86400) return `hace ${Math.floor(s / 86400)} días`;
   const opts: Intl.DateTimeFormatOptions = s < 300 * 86400 ? { day: "numeric", month: "short" } : { day: "numeric", month: "short", year: "numeric" };
-  return new Date(ts * 1000).toLocaleDateString("es-ES", opts);
+  return new Date(ts * 1000).toLocaleDateString(locale, opts);
 }
 
 /** 7.6e9 → "7.6B", 494e6 → "494M". */

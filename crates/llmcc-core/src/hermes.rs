@@ -183,6 +183,9 @@ pub struct State {
     pub engine: Option<PathBuf>,
     pub router_port: u16,
     pub llama_port: u16,
+    /// Clave que pide el router (`clave`), si escucha en la red: Hermes la manda
+    /// como `api_key`.
+    pub key: Option<String>,
     /// Argumentos que el router añade a todos los perfiles, DESPUÉS de los del
     /// perfil (ganan ellos si se repiten).
     pub common: Vec<String>,
@@ -541,6 +544,10 @@ pub fn state(paths: &Paths) -> Result<State> {
         engine,
         router_port,
         llama_port,
+        key: cfg["clave"]
+            .as_str()
+            .filter(|k| !k.is_empty())
+            .map(String::from),
         common,
         provider,
         models,

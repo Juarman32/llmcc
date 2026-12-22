@@ -1,0 +1,129 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 360" width="1280" height="360" role="img" aria-label="LLMCC — Local LLM Control Center">
+  <title>LLMCC — Local LLM Control Center</title>
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1ff0ff"/>
+      <stop offset="0.45" stop-color="#3b9dff"/>
+      <stop offset="0.78" stop-color="#a24dff"/>
+      <stop offset="1" stop-color="#ff4fd8"/>
+    </linearGradient>
+    <linearGradient id="gh" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#1ff0ff"/>
+      <stop offset="0.45" stop-color="#3b9dff"/>
+      <stop offset="0.78" stop-color="#a24dff"/>
+      <stop offset="1" stop-color="#ff4fd8"/>
+    </linearGradient>
+    <linearGradient id="gi" x1="140" y1="260" x2="900" y2="780" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1ff0ff"/>
+      <stop offset="0.45" stop-color="#3b9dff"/>
+      <stop offset="0.78" stop-color="#a24dff"/>
+      <stop offset="1" stop-color="#ff4fd8"/>
+    </linearGradient>
+    <linearGradient id="gli" x1="480" y1="380" x2="760" y2="640" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#4ff6ff"/>
+      <stop offset="1" stop-color="#2a8cff"/>
+    </linearGradient>
+    <linearGradient id="gline" x1="60" y1="0" x2="1220" y2="0" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#1ff0ff"/>
+      <stop offset="0.45" stop-color="#3b9dff"/>
+      <stop offset="0.78" stop-color="#a24dff"/>
+      <stop offset="1" stop-color="#ff4fd8"/>
+    </linearGradient>
+    <linearGradient id="gl" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#4ff6ff"/>
+      <stop offset="1" stop-color="#2a8cff"/>
+    </linearGradient>
+    <radialGradient id="bg" cx="0.22" cy="0.5" r="0.9">
+      <stop offset="0" stop-color="#1a1240"/>
+      <stop offset="0.6" stop-color="#0a0818"/>
+      <stop offset="1" stop-color="#05050b"/>
+    </radialGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="7" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="soft" x="-10%" y="-40%" width="120%" height="180%">
+      <feGaussianBlur stdDeviation="3" result="b"/>
+      <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <pattern id="grid" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M32 0H0V32" fill="none" stroke="#ffffff" stroke-opacity="0.035" stroke-width="1"/>
+    </pattern>
+    <pattern id="scan" width="6" height="6" patternUnits="userSpaceOnUse">
+      <rect width="6" height="1.6" y="4.4" fill="#05050b" opacity="0.35"/>
+    </pattern>
+    <clipPath id="card"><rect width="1280" height="360" rx="28"/></clipPath>
+  </defs>
+
+  <g clip-path="url(#card)">
+    <rect width="1280" height="360" fill="url(#bg)"/>
+    <rect width="1280" height="360" fill="url(#grid)"/>
+
+    <!-- Icono: ventanas apiladas y capas (como el de la app) -->
+    <g transform="translate(60 40) scale(0.27)" filter="url(#glow)">
+      <rect x="150" y="300" width="560" height="440" rx="44" fill="none" stroke="url(#gi)" stroke-width="22" opacity="0.55"/>
+      <rect x="225" y="270" width="560" height="440" rx="44" fill="none" stroke="url(#gi)" stroke-width="24" opacity="0.8"/>
+      <rect x="300" y="240" width="574" height="452" rx="46" fill="#07060f" stroke="url(#gi)" stroke-width="30"/>
+      <line x1="300" y1="330" x2="874" y2="330" stroke="url(#gi)" stroke-width="16" opacity="0.9"/>
+      <circle cx="720" cy="286" r="16" fill="#e9fbff"/>
+      <circle cx="770" cy="286" r="16" fill="#e9fbff"/>
+      <circle cx="820" cy="286" r="16" fill="#ffd9fb"/>
+      <path d="M587 400 L707 458 L587 516 L467 458 Z" fill="url(#gli)"/>
+      <path d="M467 506 L587 564 L707 506" fill="none" stroke="url(#gli)" stroke-width="30" stroke-linejoin="round" stroke-linecap="round"/>
+      <path d="M467 566 L587 624 L707 566" fill="none" stroke="url(#gli)" stroke-width="30" stroke-linejoin="round" stroke-linecap="round" opacity="0.85"/>
+      <path d="M150 800 H874" stroke="url(#gi)" stroke-width="20" stroke-linecap="round"/>
+      <path d="M210 846 H820" stroke="url(#gi)" stroke-width="12" stroke-linecap="round" opacity="0.7"/>
+    </g>
+
+    <!-- Nombre -->
+    <g font-family="'Segoe UI', 'Inter', 'Helvetica Neue', Arial, sans-serif">
+      <text x="350" y="150" font-size="104" font-weight="800" font-style="italic" letter-spacing="2" fill="url(#gh)" filter="url(#soft)">LLMCC</text>
+      <text x="354" y="198" font-size="30" font-weight="600" fill="#e9eefc" letter-spacing="1">Local LLM Control Center</text>
+      <text x="354" y="236" font-size="19" fill="#9aa3c7">Know what your hardware can run. Load it with llama.cpp. See why.</text>
+    </g>
+
+    <!-- La idea: cada capa del modelo, en la GPU o en la RAM, y si cabe -->
+    <g transform="translate(354 284)" font-family="'Cascadia Code', 'JetBrains Mono', Consolas, monospace" font-size="13">
+      <text x="0" y="0" fill="#7d86ad">VRAM</text>
+      <g transform="translate(52 -11)">
+        <rect width="420" height="14" rx="7" fill="#151a33"/>
+        <rect width="248" height="14" rx="7" fill="#3b9dff"/>
+        <rect x="251" width="58" height="14" fill="#1ff0ff"/>
+        <rect x="312" width="26" height="14" fill="#a24dff"/>
+        <line x1="380" y1="-4" x2="380" y2="18" stroke="#e9eefc" stroke-width="2" stroke-dasharray="3 3" opacity="0.7"/>
+      </g>
+      <text x="490" y="0" fill="#5ef2a8">✓ fits · 41/41 layers</text>
+      <text x="0" y="28" fill="#7d86ad">RAM</text>
+      <g transform="translate(52 17)">
+        <rect width="420" height="14" rx="7" fill="#151a33"/>
+        <rect width="34" height="14" rx="7" fill="#3b9dff"/>
+        <rect x="37" width="16" height="14" fill="#ff4fd8"/>
+      </g>
+      <text x="490" y="28" fill="#9aa3c7">ctx 64K · KV q8_0 · MoE</text>
+    </g>
+
+    <!-- Dónde funciona -->
+    <g font-family="'Segoe UI', 'Inter', Arial, sans-serif" font-size="14" font-weight="600">
+      <g transform="translate(1000 64)">
+        <rect width="216" height="34" rx="17" fill="#ffffff" fill-opacity="0.05" stroke="url(#gh)" stroke-opacity="0.6"/>
+        <text x="108" y="22" text-anchor="middle" fill="#e9eefc">Windows desktop</text>
+      </g>
+      <g transform="translate(1000 110)">
+        <rect width="216" height="34" rx="17" fill="#ffffff" fill-opacity="0.05" stroke="url(#gh)" stroke-opacity="0.6"/>
+        <text x="108" y="22" text-anchor="middle" fill="#e9eefc">Linux server · Proxmox</text>
+      </g>
+      <g transform="translate(1000 156)">
+        <rect width="216" height="34" rx="17" fill="#ffffff" fill-opacity="0.05" stroke="url(#gh)" stroke-opacity="0.6"/>
+        <text x="108" y="22" text-anchor="middle" fill="#e9eefc">CLI · HTTP API</text>
+      </g>
+      <g transform="translate(1000 202)">
+        <rect width="216" height="34" rx="17" fill="#ffffff" fill-opacity="0.05" stroke="url(#gh)" stroke-opacity="0.6"/>
+        <text x="108" y="22" text-anchor="middle" fill="#e9eefc">100% local</text>
+      </g>
+      <text x="1108" y="276" text-anchor="middle" fill="#7d86ad" font-weight="400">Español · English · 中文</text>
+    </g>
+
+    <path d="M60 330 H1220" stroke="url(#gline)" stroke-width="3" stroke-linecap="round" opacity="0.8"/>
+    <rect width="1280" height="360" fill="url(#scan)"/>
+  </g>
+</svg>

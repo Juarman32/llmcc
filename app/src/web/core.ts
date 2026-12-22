@@ -11,8 +11,11 @@ export async function invoke<T>(cmd: string, args: Record<string, unknown> = {})
     notice(`Está en el servidor: ${args.path ?? "carpeta de registros de LLMCC (logs)"}`);
     return undefined as T;
   }
+  // El llama-server del servidor solo escucha en 127.0.0.1 (no se expone sin
+  // cuenta): el chat se abre en la página Chat de LLMCC, que pasa por la sesión.
   if (cmd === "open_chat") {
-    window.open(String(args.url).replace("127.0.0.1", location.hostname).replace("localhost", location.hostname), "_blank", "noopener");
+    const { app } = await import("../lib/state.svelte");
+    app.page = "chat";
     return undefined as T;
   }
   const r = await fetch(`/api/invoke/${encodeURIComponent(cmd)}`, {

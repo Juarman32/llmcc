@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { locale } from "../i18n";
   import { onDestroy, onMount } from "svelte";
   import { listen, type UnlistenFn } from "@tauri-apps/api/event";
   import { open } from "@tauri-apps/plugin-dialog";
@@ -317,8 +318,8 @@
   function pctOf(a: number | null | undefined, b: number | null | undefined) {
     return a != null && b ? Math.min(100, (a / b) * 100) : null;
   }
-  function hhmmss(t: number) { return new Date(t * 1000).toLocaleTimeString("es-ES", { hour12: false }); }
-  function n(v: number | null | undefined, d = 0) { return v == null ? "—" : v.toLocaleString("es-ES", { maximumFractionDigits: d, minimumFractionDigits: d }); }
+  function hhmmss(t: number) { return new Date(t * 1000).toLocaleTimeString(locale, { hour12: false }); }
+  function n(v: number | null | undefined, d = 0) { return v == null ? "—" : v.toLocaleString(locale, { maximumFractionDigits: d, minimumFractionDigits: d }); }
   function gib(b: number | null | undefined) { return b == null ? "—" : n(b / 2 ** 30, 1); }
   function spark(a: (number | null)[], max?: number) {
     const vals = a.map((v) => v ?? 0);

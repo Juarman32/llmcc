@@ -44,6 +44,32 @@ Por defecto los datos van en /var/lib/llmcc (root) o en ~/.local/share/llmcc.";
 fn main() {
     llmcc_core::init_tls();
     let args: Vec<String> = std::env::args().skip(1).collect();
+    // `--help` o una opción que no existe: ayuda, sin arrancar nada.
+    const FLAGS: [&str; 6] = [
+        "--listen",
+        "--data",
+        "--user",
+        "--router",
+        "--no-auth",
+        "--version",
+    ];
+    if let Some(a) = args
+        .iter()
+        .find(|a| a.starts_with('-') && !FLAGS.contains(&a.as_str()))
+    {
+        if matches!(a.as_str(), "--help" | "-h") {
+            println!("{HELP}");
+            return;
+        }
+        if a != "-V" {
+            eprintln!("Opción desconocida: {a}\n\n{HELP}");
+            std::process::exit(2);
+        }
+    }
+    if args.iter().any(|a| a == "--version") {
+        println!("llmcc-server {}", env!("CARGO_PKG_VERSION"));
+        return;
+    }
     let opt = |name: &str| {
         args.iter()
             .position(|a| a == name)

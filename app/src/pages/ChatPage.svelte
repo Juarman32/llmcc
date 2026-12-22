@@ -462,11 +462,11 @@
       <div class="msgs" bind:this={scroller} onclick={onMsgsClick}>
         {#each items as it, i (i)}
           {#if it.kind === "user"}
-            <div class="msg user"><p>{it.text}</p></div>
+            <div class="msg user" translate="no"><p>{it.text}</p></div>
           {:else if it.kind === "assistant"}
             <div class="msg bot">
-              {#if it.reasoning}<details class="think"><summary class="small muted">Razonamiento</summary><p class="small">{it.reasoning}</p></details>{/if}
-              {#if it.text}<div class="md">{@html renderMarkdown(it.text)}</div>{/if}
+              {#if it.reasoning}<details class="think"><summary class="small muted">Razonamiento</summary><p class="small" translate="no">{it.reasoning}</p></details>{/if}
+              {#if it.text}<div class="md" translate="no">{@html renderMarkdown(it.text)}</div>{/if}
             </div>
           {:else}
             {@const t = it.tool}

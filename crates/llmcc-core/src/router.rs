@@ -27,6 +27,17 @@ pub const CONFIG: &str = "perfiles-ia.json";
 
 /// `perfiles-ia.json` vacío para un router nuevo.
 pub fn new_config(llama_server: &Path, router_port: u16, llama_port: u16) -> String {
+    // `LLMCC_ROUTER_LISTEN` (lo pone `llmcc-server`): escuchar fuera de este equipo.
+    let listen = std::env::var("LLMCC_ROUTER_LISTEN").ok();
+    new_config_on(llama_server, router_port, llama_port, listen.as_deref())
+}
+
+fn new_config_on(
+    llama_server: &Path,
+    router_port: u16,
+    llama_port: u16,
+    listen: Option<&str>,
+) -> String {
     let mut v = json!({
         "_nota": "Router de Hermes creado por LLMCC. «modelos» es lo que sale en el selector de Hermes; cada uno apunta a un perfil de «perfiles». Se edita desde LLMCC («Enviar a Hermes»).",
         "llmcc_router": true,
@@ -38,10 +49,7 @@ pub fn new_config(llama_server: &Path, router_port: u16, llama_port: u16) -> Str
         "modelos": {},
         "perfiles": {}
     });
-    // `LLMCC_ROUTER_LISTEN` (lo pone `llmcc-server`): escuchar fuera de este equipo.
-    if let Ok(h) = std::env::var("LLMCC_ROUTER_LISTEN")
-        && !h.is_empty()
-    {
+    if let Some(h) = listen.filter(|h| !h.is_empty()) {
         v["escuchar"] = json!(h);
     }
     serde_json::to_string_pretty(&v).unwrap_or_default() + "\n"
@@ -792,5 +800,8 @@ mod tests {
         assert_eq!(Router::resolve(&v, "llmcc-a-64k").as_deref(), Some("pa"));
         assert_eq!(Router::resolve(&v, "pa").as_deref(), Some("pa"));
         assert_eq!(Router::resolve(&v, "otro").as_deref(), Some("pa"));
+        let a: Value =
+            serde_json::from_str(&new_config_on(Path::new("x"), 1, 2, Some("0.0.0.0"))).unwrap();
+        assert_eq!(a["escuchar"], "0.0.0.0");
     }
 }

@@ -1,347 +1,403 @@
+<p align="center">
+  <img src="docs/marca/banner.svg" alt="LLMCC — Local LLM Control Center" width="100%">
+</p>
+
+<p align="center"><b>English</b> · <a href="README.es.md">Español</a> · <a href="README.zh-CN.md">简体中文</a></p>
+
+<p align="center">
+  <a href="https://github.com/Juarman32/llmcc/releases/latest"><img alt="Release" src="https://img.shields.io/github/v/release/Juarman32/llmcc?style=flat-square&color=3b9dff"></a>
+  <a href="https://github.com/Juarman32/llmcc/actions/workflows/ci.yml"><img alt="CI" src="https://img.shields.io/github/actions/workflow/status/Juarman32/llmcc/ci.yml?branch=main&style=flat-square&label=CI"></a>
+  <a href="https://github.com/Juarman32/llmcc/releases"><img alt="Downloads" src="https://img.shields.io/github/downloads/Juarman32/llmcc/total?style=flat-square&color=a24dff"></a>
+  <a href="LICENSE-MIT"><img alt="License" src="https://img.shields.io/badge/license-MIT%20%2F%20Apache--2.0-blue?style=flat-square"></a>
+  <img alt="Languages" src="https://img.shields.io/badge/i18n-ES%20%C2%B7%20EN%20%C2%B7%20%E4%B8%AD%E6%96%87-ff4fd8?style=flat-square">
+</p>
+
+<p align="center">
+  <img alt="Windows" src="https://img.shields.io/badge/Windows%2010%2F11-0078D6?style=flat-square&logo=windows&logoColor=white">
+  <img alt="Linux" src="https://img.shields.io/badge/Linux-FCC624?style=flat-square&logo=linux&logoColor=black">
+  <img alt="Proxmox" src="https://img.shields.io/badge/Proxmox-E57000?style=flat-square&logo=proxmox&logoColor=white">
+  <img alt="Tailscale" src="https://img.shields.io/badge/Tailscale-242424?style=flat-square&logo=tailscale&logoColor=white">
+  <img alt="x86_64 · ARM64" src="https://img.shields.io/badge/x86__64%20%C2%B7%20ARM64-555?style=flat-square">
+</p>
+
+<p align="center">
+  <img alt="Rust" src="https://img.shields.io/badge/Rust-000000?style=flat-square&logo=rust&logoColor=white">
+  <img alt="Tauri 2" src="https://img.shields.io/badge/Tauri%202-24C8D8?style=flat-square&logo=tauri&logoColor=white">
+  <img alt="Svelte 5" src="https://img.shields.io/badge/Svelte%205-FF3E00?style=flat-square&logo=svelte&logoColor=white">
+  <img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white">
+  <img alt="axum" src="https://img.shields.io/badge/axum-6e4a7e?style=flat-square">
+  <img alt="SQLite" src="https://img.shields.io/badge/SQLite-003B57?style=flat-square&logo=sqlite&logoColor=white">
+  <img alt="llama.cpp" src="https://img.shields.io/badge/llama.cpp-GGUF-8A2BE2?style=flat-square">
+  <img alt="Vulkan · CUDA · HIP" src="https://img.shields.io/badge/GPU-Vulkan%20%C2%B7%20CUDA%20%C2%B7%20HIP-AC162C?style=flat-square&logo=vulkan&logoColor=white">
+  <img alt="Hugging Face" src="https://img.shields.io/badge/Hugging%20Face-FFD21E?style=flat-square&logo=huggingface&logoColor=black">
+</p>
+
 # Local LLM Control Center (LLMCC)
 
-**Saber qué modelo puede ejecutar tu equipo, prepararlo y lanzarlo con llama.cpp**, sin pelearte
-con la línea de comandos. LLMCC lee tu hardware, mira cada `.gguf` sin cargarlo y te dice si
-cabe, con qué contexto, cuántas capas van a la GPU y por qué. Después lo lanza, lo vigila y, si
-algo falla, te explica qué ha pasado.
+**Find out which models your computer can run, set them up and launch them with llama.cpp**,
+without fighting the command line. LLMCC reads your hardware, inspects every `.gguf` without loading
+it and tells you whether it fits, with how much context, how many layers go to the GPU and why.
+Then it launches it, watches it and, if something goes wrong, explains what happened.
 
-- **Windows**: aplicación de escritorio (instalador o portable).
-- **Linux**: **LLMCC Server**, la misma interfaz en el navegador, como servicio (Proxmox, TrueNAS,
-  una VM, un mini PC…). Pensado para usarse por Tailscale o en tu red local.
-- **CLI** para todo lo anterior y una **API HTTP** en el servidor.
+- **Windows**: desktop app (installer or portable).
+- **Linux**: **LLMCC Server**, the same interface in the browser, as a service (Proxmox, TrueNAS,
+  a VM, a mini PC…). Designed to be used over Tailscale or on your local network.
+- A **CLI** for all of the above, and an **HTTP API** on the server.
+- Interface in **English, Spanish and Simplified Chinese** (*Settings → Language*).
 
-Todo es local: no hay cuentas en la nube, telemetría ni servidores de terceros (solo Hugging Face y
-GitHub cuando buscas modelos o descargas llama.cpp).
+Everything is local: no cloud accounts, no telemetry, no third-party servers (only Hugging Face and
+GitHub when you search for models or download llama.cpp).
 
-![Mi PC](docs/capturas/escritorio-mi-pc.png)
+![My PC](docs/capturas/escritorio-mi-pc.png)
 
-## Índice
+## Contents
 
-- [Qué hace](#qué-hace)
-- [Descargas](#descargas)
-- [Windows: instalar y primer uso](#windows-instalar-y-primer-uso)
+- [What it does](#what-it-does)
+- [Downloads](#downloads)
+- [Windows: install and first run](#windows-install-and-first-run)
 - [LLMCC Server (Linux)](#llmcc-server-linux)
 - [CLI](#cli)
-- [API HTTP del servidor](#api-http-del-servidor)
+- [Server HTTP API](#server-http-api)
 - [Hermes](#hermes)
-- [Dónde guarda las cosas](#dónde-guarda-las-cosas)
-- [Compilar desde el código](#compilar-desde-el-código)
-- [Licencia](#licencia)
+- [Where things are stored](#where-things-are-stored)
+- [Building from source](#building-from-source)
+- [License](#license)
 
-## Qué hace
+## What it does
 
-| Página | Para qué sirve |
+| Page | What it's for |
 |---|---|
-| **Mi PC / Servidor** | RAM, VRAM dedicada y compartida, CPU, GPU y el motor recomendado (Vulkan, CUDA, HIP o CPU). |
-| **Biblioteca** | Encuentra tus `.gguf` (carpetas propias, LM Studio, caché de llama.cpp) y da a cada uno el veredicto **cabe / justo / no cabe** en este equipo. Perfiles por modelo e historial de ejecuciones. |
-| **Descubrir** | Busca modelos GGUF en Hugging Face y recomienda la mejor cuantización para tu equipo leyendo solo la cabecera de cada archivo (sin descargar el modelo). Descarga con verificación. |
-| **Simulador** | Calcula la RAM y la VRAM según contexto, capas en GPU, caché KV cuantizada, Flash Attention y expertos MoE en CPU. Propone escenarios, explica de dónde sale cada cifra y lanza el modelo con un clic. Modo avanzado con todos los parámetros del llama-server instalado. |
-| **Motor** | El llama-server en marcha: memoria estimada frente a la real, gráfica en vivo, velocidad, registro, benchmark y versiones de llama.cpp (descarga la última oficial verificada con SHA-256). |
-| **Chat** | Chat con el modelo cargado, con herramientas opcionales (archivos, web, terminal, SSH, MCP) y tres modos de permiso. |
-| **Diagnóstico** | Explica en lenguaje claro por qué falló una carga (memoria, puerto ocupado, plantilla, modelo dañado, arquitectura…) y cómo arreglarlo. Registros exportables. |
-| **Focus** *(Windows)* | Libera RAM/VRAM cerrando, con tu permiso, lo que elijas, y lo restaura todo después. |
-| **Strata** *(Windows)* | Integración con Strata (descargas, chat y monitor). |
-| **Configuración** | Qué hace la X de la ventana, tema y, en el servidor, tu cuenta. |
+| **My PC / Server** | RAM, dedicated and shared VRAM, CPU, GPU and the recommended backend (Vulkan, CUDA, HIP or CPU). |
+| **Library** | Finds your `.gguf` files (your own folders, LM Studio, the llama.cpp cache) and gives each one a **fits / tight / doesn't fit** verdict for this machine. Per-model profiles and run history. |
+| **Discover** | Searches GGUF models on Hugging Face and recommends the best quantization for your hardware by reading only each file's header (without downloading the model). Verified downloads. |
+| **Simulator** | Computes RAM and VRAM for a given context, GPU layers, quantized KV cache, Flash Attention and MoE experts on CPU. Suggests scenarios, explains where every number comes from and launches the model with one click. Advanced mode with every parameter of the installed llama-server. |
+| **Engine** | The running llama-server: estimated vs. real memory, live chart, speed, log, benchmark and llama.cpp versions (downloads the latest verified official build, checked with SHA-256). |
+| **Chat** | Chat with the loaded model, with optional tools (files, web, terminal, SSH, MCP) and three permission modes. |
+| **Diagnostics** | Explains in plain language why a load failed (memory, port in use, template, damaged model, architecture…) and how to fix it. Exportable logs. |
+| **Focus** *(Windows)* | Frees RAM/VRAM by closing, with your permission, whatever you choose, and restores everything afterwards. |
+| **Strata** *(Windows)* | Integration with Strata (downloads, chat and monitor). |
+| **Settings** | Language, what the window's X button does, theme and, on the server, your account. |
 
 <table>
 <tr>
-<td><img src="docs/capturas/escritorio-simulador.png" alt="Simulador"></td>
-<td><img src="docs/capturas/escritorio-biblioteca.png" alt="Biblioteca"></td>
+<td><img src="docs/capturas/escritorio-simulador.png" alt="Simulator"></td>
+<td><img src="docs/capturas/escritorio-biblioteca.png" alt="Library"></td>
 </tr>
 <tr>
-<td align="center">Simulador</td>
-<td align="center">Biblioteca</td>
+<td align="center">Simulator</td>
+<td align="center">Library</td>
 </tr>
 <tr>
-<td><img src="docs/capturas/escritorio-descubrir.png" alt="Descubrir"></td>
-<td><img src="docs/capturas/escritorio-diagnostico.png" alt="Diagnóstico"></td>
+<td><img src="docs/capturas/escritorio-descubrir.png" alt="Discover"></td>
+<td><img src="docs/capturas/escritorio-diagnostico.png" alt="Diagnostics"></td>
 </tr>
 <tr>
-<td align="center">Descubrir (Hugging Face)</td>
-<td align="center">Diagnóstico</td>
+<td align="center">Discover (Hugging Face)</td>
+<td align="center">Diagnostics</td>
 </tr>
 <tr>
-<td><img src="docs/capturas/escritorio-motor.png" alt="Motor"></td>
+<td><img src="docs/capturas/escritorio-motor.png" alt="Engine"></td>
 <td><img src="docs/capturas/servidor-inicio.png" alt="LLMCC Server"></td>
 </tr>
 <tr>
-<td align="center">Motor y versiones de llama.cpp</td>
-<td align="center">LLMCC Server en el navegador</td>
+<td align="center">Engine and llama.cpp versions</td>
+<td align="center">LLMCC Server in the browser</td>
 </tr>
 </table>
 
-## Descargas
+*(Screenshots are of the Spanish interface; switch language in Settings.)*
 
-En [**Releases**](https://github.com/Juarman32/llmcc/releases/latest):
+## Downloads
 
-| Archivo | Qué es |
+From [**Releases**](https://github.com/Juarman32/llmcc/releases/latest):
+
+| File | What it is |
 |---|---|
-| `LLMCC_0.1.0_x64-setup.exe` | Instalador para Windows 10/11 (x64). |
-| `LLMCC-0.1.0-windows-portable.zip` | `LLMCC.exe` sin instalar + `llmcc-cli.exe` (CLI). |
-| `llmcc-server-linux-x86_64.tar.gz` | LLMCC Server para Linux x86_64 (Intel/AMD). |
-| `llmcc-server-linux-aarch64.tar.gz` | LLMCC Server para Linux ARM64 (Raspberry Pi 5, Ampere…). |
-| `SHA256SUMS.txt` | Sumas SHA-256 de todo lo anterior. |
+| `LLMCC_0.1.1_x64-setup.exe` | Installer for Windows 10/11 (x64), in English, Spanish or Chinese. |
+| `LLMCC-0.1.1-windows-portable.zip` | `LLMCC.exe` without installing + `llmcc-cli.exe` (CLI). |
+| `llmcc-server-linux-x86_64.tar.gz` | LLMCC Server for Linux x86_64 (Intel/AMD). |
+| `llmcc-server-linux-aarch64.tar.gz` | LLMCC Server for Linux ARM64 (Raspberry Pi 5, Ampere…). |
+| `SHA256SUMS.txt` | SHA-256 checksums of everything above. |
 
-llama.cpp no va incluido: LLMCC detecta el que tengas o descarga la build oficial adecuada a tu GPU
-desde *Motor → Versiones de llama.cpp*.
+llama.cpp is not bundled: LLMCC detects the one you have, or downloads the official build that suits
+your GPU from *Engine → llama.cpp versions*.
 
-## Windows: instalar y primer uso
+## Windows: install and first run
 
-### Instalador
+### Installer
 
-1. Descarga y ejecuta `LLMCC_0.1.0_x64-setup.exe`. Se instala para tu usuario (no pide administrador).
-2. El instalador pregunta:
-   - la **carpeta del menú Inicio** (o marca «No crear accesos directos» si no lo quieres en Inicio);
-   - al final, **«Crear acceso directo en el escritorio»** (casilla).
-3. Se desinstala desde *Configuración de Windows → Aplicaciones*.
+1. Download and run `LLMCC_0.1.1_x64-setup.exe`. It installs for your user (no administrator needed)
+   and asks which language to use.
+2. The installer asks for:
+   - the **Start menu folder** (or tick "Do not create shortcuts" if you don't want it in Start);
+   - at the end, **"Create desktop shortcut"** (checkbox).
+3. Uninstall from *Windows Settings → Apps*.
 
-> El ejecutable no está firmado: Windows SmartScreen puede avisar la primera vez
-> (*Más información → Ejecutar de todas formas*). Algunos antivirus marcan herramientas que lanzan
-> procesos y miran la memoria de otros programas; el código está aquí para revisarlo.
+> The executable is not signed: Windows SmartScreen may warn the first time
+> (*More info → Run anyway*). Some antivirus products flag tools that launch processes and look at
+> other programs' memory; the source code is here for you to review.
 
-Necesita **WebView2**, que Windows 10 y 11 ya traen (el instalador lo descarga si falta).
+It needs **WebView2**, which Windows 10 and 11 already include (the installer downloads it if missing).
 
 ### Portable
 
-Descomprime `LLMCC-0.1.0-windows-portable.zip` donde quieras (también un USB) y abre `LLMCC.exe`.
-Comparte datos con la versión instalada si están en el mismo PC.
+Unzip `LLMCC-0.1.1-windows-portable.zip` anywhere (a USB drive works too) and open `LLMCC.exe`.
+It shares data with the installed version if both are on the same PC.
 
-### Primer uso
+### First run
 
-1. **Mi PC** analiza tu equipo.
-2. En **Motor → Versiones de llama.cpp**, «Buscar la última versión oficial» descarga el llama.cpp
-   adecuado (Vulkan para AMD/Intel, CUDA para NVIDIA). Si ya tienes uno, «Buscar en todo el PC».
-3. **Descubrir** para buscar un modelo en Hugging Face, o **Biblioteca → Carpetas** si ya tienes `.gguf`.
-4. Abre el modelo en el **Simulador**, ajusta el contexto y pulsa **Iniciar modelo**.
-5. «Abrir chat» en **Motor** abre la interfaz web de llama-server, o usa la página **Chat**.
+1. **My PC** analyzes your machine.
+2. In **Engine → llama.cpp versions**, "Find the latest official version" downloads the right
+   llama.cpp (Vulkan for AMD/Intel, CUDA for NVIDIA). If you already have one, "Search the whole PC".
+3. Use **Discover** to find a model on Hugging Face, or **Library → Folders** if you already have `.gguf` files.
+4. Open the model in the **Simulator**, adjust the context and press **Start model**.
+5. "Open chat" in **Engine** opens llama-server's web UI, or use the **Chat** page
+   (on LLMCC Server, "Open chat" takes you to the Chat page).
 
-### La X de la ventana: minimizar o cerrar
+The interface follows your system language (Spanish, Chinese, otherwise English); change it in
+**Settings → Language**.
 
-Por defecto, al pulsar la X **LLMCC se minimiza a la bandeja** (junto al reloj) y el motor sigue
-funcionando. La **primera vez** te pregunta qué prefieres:
+### The window's X: minimize or close
 
-![¿Minimizar o cerrar?](docs/capturas/escritorio-cerrar.png)
+By default, pressing the X **minimizes LLMCC to the tray** (next to the clock) and the engine keeps
+running. The **first time**, it asks what you prefer:
 
-Se puede cambiar cuando quieras en **Configuración → Al cerrar la ventana**. Desde la bandeja: clic en
-el icono para abrir LLMCC; clic derecho → **Salir** para cerrarlo del todo.
+![Minimize or close?](docs/capturas/escritorio-cerrar.png)
 
-![Configuración](docs/capturas/escritorio-configuracion.png)
+You can change it at any time in **Settings → When closing the window**. From the tray: click the
+icon to open LLMCC; right-click → **Quit** to close it completely.
+
+![Settings](docs/capturas/escritorio-configuracion.png)
 
 ## LLMCC Server (Linux)
 
-LLMCC sin ventana para un servidor: la misma interfaz en el navegador, el motor llama.cpp para Linux,
-y el router de modelos para Hermes en la red. Funciona en Debian 12/13 y Ubuntu 22.04+ (CT o VM de
-Proxmox, TrueNAS SCALE en una VM, bare metal), x86_64 o ARM64, con GPU por Vulkan (AMD, Intel,
-NVIDIA) o solo CPU. Guía completa: [docs/SERVIDOR.md](docs/SERVIDOR.md).
+LLMCC without a window, for a server: the same interface in the browser, the llama.cpp engine for
+Linux, and the model router for Hermes on the network. It runs on Debian 12/13 and Ubuntu 22.04+
+(Proxmox CT or VM, TrueNAS SCALE in a VM, bare metal), x86_64 or ARM64, with a GPU through Vulkan
+(AMD, Intel, NVIDIA) or CPU only. Full guide (in Spanish): [docs/SERVIDOR.md](docs/SERVIDOR.md).
 
-### Instalar en un Linux que ya tengas
+### Install on an existing Linux machine
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Juarman32/llmcc/main/server/install.sh | sudo bash
 ```
 
-Instala dependencias (Vulkan, `libgomp1`, `openssh-client`, `pciutils`), crea el usuario de
-sistema `llmcc` (grupos `video` y `render`), el servicio systemd `llmcc` y muestra las direcciones
-de acceso y el **código de instalación**.
+It installs the dependencies (Vulkan, `libgomp1`, `openssh-client`, `pciutils`), creates the `llmcc`
+system user (groups `video` and `render`) and the `llmcc` systemd service, then prints the access
+addresses and the **setup code**.
 
-### Crear un CT nuevo en Proxmox (desde el host)
+### Create a new Proxmox CT (from the host)
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Juarman32/llmcc/main/server/proxmox-ct.sh \
   | TAILSCALE=1 MEMORY=16384 CORES=8 bash
 ```
 
-Crea un CT Debian sin privilegios, le pasa la GPU (`/dev/dri`, y `/dev/kfd` si hay ROCm), instala
-Tailscale dentro (con `TAILSCALE=1`) y LLMCC Server. Variables: `CTID`, `CT_NAME`, `MEMORY` (MiB),
-`CORES`, `DISK` (GiB), `STORAGE`, `BRIDGE`, `GPU=none`, `MODELS_HOST=/ruta/del/host` (se monta en
-`/srv/modelos`). Necesita Proxmox VE 8.1 o posterior.
+Creates an unprivileged Debian CT, passes the GPU through (`/dev/dri`, and `/dev/kfd` if ROCm is
+present), installs Tailscale inside it (with `TAILSCALE=1`) and LLMCC Server. Variables: `CTID`,
+`CT_NAME`, `MEMORY` (MiB), `CORES`, `DISK` (GiB), `STORAGE`, `BRIDGE`, `GPU=none`,
+`MODELS_HOST=/path/on/host` (mounted at `/srv/modelos`). Requires Proxmox VE 8.1 or later.
 
-Después, para entrar por Tailscale: `pct exec <CTID> -- tailscale up`.
+Then, to reach it over Tailscale: `pct exec <CTID> -- tailscale up`.
 
-### Sin GitHub (copiando los archivos)
+### Without GitHub (copying the files)
 
 ```bash
 tar xzf llmcc-server-linux-x86_64.tar.gz
 sudo LLMCC_BINARY=./llmcc-server bash install.sh
 ```
 
-### Primer acceso: crear la cuenta
+### First access: create the account
 
-Abre `http://<ip-del-servidor>:8484` (o `http://<nombre-tailscale>:8484`). **No hay ninguna cuenta
-creada**: la primera vez la web te pide crearla con el **código de instalación**, un código de un
-solo uso que solo ve quien tiene acceso al servidor:
+Open `http://<server-ip>:8484` (or `http://<tailscale-name>:8484`). **No account exists yet**: the
+first time, the web asks you to create one with the **setup code**, a one-time code that only
+someone with access to the server can see:
 
-![Crear cuenta en LLMCC Server](docs/capturas/servidor-crear-cuenta.png)
+![Create an LLMCC Server account](docs/capturas/servidor-crear-cuenta.png)
 
 ```bash
-sudo llmcc-server setup-code --data /var/lib/llmcc     # muestra el código
-journalctl -u llmcc | grep -i código                   # también sale en el registro
+sudo llmcc-server setup-code --data /var/lib/llmcc     # shows the code
+journalctl -u llmcc | grep -i código                   # it is also printed in the log
 ```
 
-Después se entra con usuario y contraseña (sesión con cookie). En **Configuración → Cuenta** puedes
-cambiar la contraseña y cerrar sesión. Tras 8 intentos fallidos desde una IP se bloquea 10 minutos.
+After that you sign in with user and password (cookie session). In **Settings → Account** you can
+change the password and sign out. After 8 failed attempts from one IP, it is locked for 10 minutes
+(behind `tailscale serve` the real client IP is used, and the cookie is marked `Secure`).
 
-> LLMCC Server da acceso a lanzar procesos en el servidor: úsalo en tu red local o en tu tailnet,
-> **no lo publiques en Internet**. Para HTTPS dentro de Tailscale: `tailscale serve --bg 8484`.
+> LLMCC Server can launch processes on the server: use it on your local network or your tailnet,
+> **do not expose it to the Internet**. For HTTPS inside Tailscale: `tailscale serve --bg 8484`.
 
-### Comandos útiles
+### Useful commands
 
 ```bash
-systemctl status llmcc            # estado
-sudo systemctl restart llmcc      # reiniciar
-journalctl -u llmcc -f            # registro en vivo
+systemctl status llmcc            # status
+sudo systemctl restart llmcc      # restart
+journalctl -u llmcc -f            # live log
 llmcc-server version
 
-# ¿Contraseña olvidada?
-echo 'NUEVA-CONTRASEÑA' | sudo -u llmcc llmcc-server set-password --user USUARIO --data /var/lib/llmcc
+# Forgot the password?
+echo 'NEW-PASSWORD' | sudo -u llmcc llmcc-server set-password --user USER --data /var/lib/llmcc
 sudo systemctl restart llmcc
 
-# Actualizar: vuelve a ejecutar el instalador (conserva datos y cuenta)
+# Update: run the installer again (keeps data and account)
 curl -fsSL https://raw.githubusercontent.com/Juarman32/llmcc/main/server/install.sh | sudo bash
 
-# Desinstalar (los datos de /var/lib/llmcc se quedan)
+# Uninstall (data in /var/lib/llmcc is kept)
 curl -fsSL https://raw.githubusercontent.com/Juarman32/llmcc/main/server/install.sh | sudo bash -s -- --uninstall
 ```
 
-Configuración en `/etc/llmcc/llmcc.env` (puerto, dirección del router de Hermes, `HF_TOKEN`…).
-Variables del instalador: `LLMCC_PORT` (8484), `LLMCC_VERSION` (`v0.1.0`; por defecto la última),
-`LLMCC_NO_GPU_PKGS=1`, y `LLMCC_USER` + `LLMCC_PASSWORD` para crear la cuenta sin pasar por la web
-(instalaciones desatendidas).
+Configuration lives in `/etc/llmcc/llmcc.env` (port, Hermes router address, `HF_TOKEN`…).
+Installer variables: `LLMCC_PORT` (8484), `LLMCC_VERSION` (`v0.1.1`; defaults to the latest),
+`LLMCC_NO_GPU_PKGS=1`, and `LLMCC_USER` + `LLMCC_PASSWORD` to create the account without the web
+(unattended installs).
 
 ```
 llmcc-server [serve] [--listen 0.0.0.0:8484] [--data /var/lib/llmcc] [--no-auth]
-llmcc-server setup-code      código para crear la cuenta en la web
-llmcc-server set-password    [--user USUARIO]  (lee la contraseña de la entrada estándar)
-llmcc-server --router DIR    router de modelos para Hermes (lo arranca el servicio)
+llmcc-server setup-code      code to create the account on the web
+llmcc-server set-password    [--user USER]  (reads the password from standard input)
+llmcc-server --router DIR    model router for Hermes (started by the service)
 llmcc-server version | help
 ```
 
 ## CLI
 
-En Windows, `llmcc-cli.exe` va en el zip portable (cópialo a una carpeta del `PATH` si quieres
-usarlo desde cualquier sitio). Desde el código: `cargo run -p llmcc -- <orden>`.
+On Windows, `llmcc-cli.exe` ships in the portable zip (copy it to a folder on your `PATH` to use it
+from anywhere). From source: `cargo run -p llmcc -- <command>`. The CLI speaks Spanish.
 
 ```
-llmcc-cli hardware                                  CPU, RAM, GPU y discos
-llmcc-cli inspect modelo.gguf                       metadatos de un GGUF sin cargarlo
-llmcc-cli simulate modelo.gguf --ctx 16384 [--ngl auto|all|N] [--ctk q8_0 --ctv q8_0] [--ncmoe N] [--explain]
-llmcc-cli scenarios modelo.gguf                     escenarios y contexto máximo por tipo de KV
-llmcc-cli run modelo.gguf [--server ruta\llama-server.exe] [--port 8080]
-llmcc-cli check --port 8080                         procesos en la GPU, otros llama-server, puerto
+llmcc-cli hardware                                  CPU, RAM, GPU and disks
+llmcc-cli inspect model.gguf                        GGUF metadata without loading it
+llmcc-cli simulate model.gguf --ctx 16384 [--ngl auto|all|N] [--ctk q8_0 --ctv q8_0] [--ncmoe N] [--explain]
+llmcc-cli scenarios model.gguf                      scenarios and max context per KV type
+llmcc-cli run model.gguf [--server path\llama-server.exe] [--port 8080]
+llmcc-cli check --port 8080                         GPU processes, other llama-servers, port
 
-llmcc-cli library scan [carpetas…] | list | dirs
+llmcc-cli library scan [folders…] | list | dirs
 llmcc-cli engines list | available [--backend vulkan] | install [--backend vulkan]
-llmcc-cli hf search "qwen 0.5b" | files <repo> [--check --ctx 8192] | download <repo> <cuant>
-llmcc-cli hf compare <repo> [--ctx 8192]            comparador de cuantizaciones
+llmcc-cli hf search "qwen 0.5b" | files <repo> [--check --ctx 8192] | download <repo> <quant>
+llmcc-cli hf compare <repo> [--ctx 8192]            quantization comparison
 
-llmcc-cli bench --port 8080                         velocidad de un llama-server en marcha
+llmcc-cli bench --port 8080                         speed of a running llama-server
 llmcc-cli benchmarks | calibration [--on|--off]
-llmcc-cli params [texto] [--all]                    parámetros del llama-server instalado
+llmcc-cli params [text] [--all]                     parameters of the installed llama-server
 llmcc-cli profile list | tasks | export | import [--apply]
 
-llmcc-cli diagnose                                  motor, drivers, disco, VRAM ocupada, puerto
-llmcc-cli diagnose --log server.log [--ctx N]       explica por qué falló llama-server
-llmcc-cli diagnose --report                         informe para compartir, sin rutas privadas
+llmcc-cli diagnose                                  engine, drivers, disk, VRAM in use, port
+llmcc-cli diagnose --log server.log [--ctx N]       explains why llama-server failed
+llmcc-cli diagnose --report                         shareable report, without private paths
 
 llmcc-cli focus preview | activate --app chrome.exe [--level soft|deep|maximum] | restore
-llmcc-cli hermes …                                  enviar modelos al router de Hermes (copia, diff y deshacer)
+llmcc-cli hermes …                                  send models to the Hermes router (backup, diff and undo)
 ```
 
-`--json` da la salida estructurada en `hardware`, `inspect`, `simulate`, `check`, `library` y `bench`.
-`llmcc-cli <orden> --help` explica cada una.
+`--json` gives structured output for `hardware`, `inspect`, `simulate`, `check`, `library` and `bench`.
+`llmcc-cli <command> --help` explains each one.
 
-## API HTTP del servidor
+## Server HTTP API
 
-Todo lo que hace la web está disponible por HTTP. Para scripts se puede usar autenticación básica:
+Everything the web does is available over HTTP. For scripts you can use basic authentication:
 
 ```bash
-S=http://llmcc:8484; A='-u admin:tu-contraseña'
+S=http://llmcc:8484; A='-u admin:your-password'
 
-curl $A $S/api/info                                          # versión, sistema, nº de órdenes
-curl $A -X POST $S/api/invoke/hardware                       # hardware del servidor
-curl $A -X POST $S/api/invoke/engine_status                  # motor en marcha (o null)
+curl $A $S/api/info                                          # version, system, number of commands
+curl $A -X POST $S/api/invoke/hardware                       # server hardware
+curl $A -X POST $S/api/invoke/engine_status                  # running engine (or null)
 curl $A -X POST $S/api/invoke/hf_search -H 'content-type: application/json' -d '{"query":"qwen 0.5b"}'
-curl $A -N $S/api/events                                     # eventos en vivo (SSE)
+curl $A -N $S/api/events                                     # live events (SSE)
 ```
 
-- `POST /api/invoke/<orden>` con los argumentos en JSON (camelCase). Responde JSON; un error de la
-  orden es un `422` con el mensaje.
-- `GET /api/events`: eventos (descargas, motor, chat…) como Server-Sent Events.
-- `GET /api/fs?path=/srv/modelos`: lista carpetas del servidor.
-- `GET /api/download?path=…`: descarga un archivo de la carpeta de datos (lo exportado).
-- `GET /api/auth/state`, `POST /api/auth/{setup,login,logout,password}`: cuenta y sesión.
+- `POST /api/invoke/<command>` with the arguments as JSON (camelCase). Replies with JSON; a command
+  error is a `422` with the message.
+- `GET /api/events`: events (downloads, engine, chat…) as Server-Sent Events.
+- `GET /api/fs?path=/srv/modelos`: lists server folders.
+- `GET /api/download?path=…`: downloads a file from the data folder (exports).
+- `GET /api/auth/state`, `POST /api/auth/{setup,login,logout,password}`: account and session.
 
-La API de los modelos no es esta: cada llama-server expone su propia API compatible con OpenAI
-(`http://servidor:<puerto>/v1`), y el router de Hermes publica todos los modelos en
-`http://servidor:8080/v1`.
+The model API is not this one: each llama-server exposes its own OpenAI-compatible API
+(`http://server:<port>/v1`), and the Hermes router publishes all models at `http://server:8080/v1`.
 
 ## Hermes
 
-LLMCC puede dejar un modelo listo en el **router de Hermes** y en su **selector de modelos**, con la
-configuración verificada, siempre con copia, diff previo y Deshacer:
+LLMCC can get a model ready in the **Hermes router** and in its **model picker**, with a verified
+configuration, always with a backup, a diff beforehand and Undo:
 
-- **Windows**: botón **Hermes** en Biblioteca o en el Simulador ([docs/HERMES.md](docs/HERMES.md)).
-- **Servidor**: LLMCC crea su propio router (`<datos>/router-hermes`, puerto 8080) y puede escribir
-  el `config.yaml` de un Hermes que está en **otra máquina o CT por SSH**, con una llave propia
-  limitada a esa única tarea, o darte el YAML para copiarlo ([docs/SERVIDOR.md](docs/SERVIDOR.md#hermes-web-en-otro-ct)).
+- **Windows**: **Hermes** button in the Library or the Simulator ([docs/HERMES.md](docs/HERMES.md), in Spanish).
+- **Server**: LLMCC creates its own router (`<data>/router-hermes`, port 8080) and can write the
+  `config.yaml` of a Hermes running on **another machine or CT over SSH**, with its own key limited to
+  that single task, or give you the YAML to copy ([docs/SERVIDOR.md](docs/SERVIDOR.md#hermes-web-en-otro-ct)).
 
-## Dónde guarda las cosas
+## Where things are stored
 
-| Qué | Windows | Linux (servidor) |
+| What | Windows | Linux (server) |
 |---|---|---|
-| Base de datos (modelos, perfiles, ejecuciones, ajustes) | `%APPDATA%\LLMCC\llmcc.db` | `/var/lib/llmcc/llmcc.db` |
-| Modelos descargados | `%LOCALAPPDATA%\LLMCC\models` | `/var/lib/llmcc/models` |
-| Versiones de llama.cpp | `%LOCALAPPDATA%\LLMCC\engines` | `/var/lib/llmcc/engines` |
-| Registros (14 días) | `%LOCALAPPDATA%\LLMCC\logs` | `/var/lib/llmcc/logs` |
-| Token de Hugging Face | Administrador de credenciales (`LLMCC`) | `/etc/llmcc/llmcc.env` (`HF_TOKEN`) |
-| Cuenta de la web | — | `/var/lib/llmcc/server.json` (hash con sal) |
+| Database (models, profiles, runs, settings) | `%APPDATA%\LLMCC\llmcc.db` | `/var/lib/llmcc/llmcc.db` |
+| Downloaded models | `%LOCALAPPDATA%\LLMCC\models` | `/var/lib/llmcc/models` |
+| llama.cpp versions | `%LOCALAPPDATA%\LLMCC\engines` | `/var/lib/llmcc/engines` |
+| Logs (14 days) | `%LOCALAPPDATA%\LLMCC\logs` | `/var/lib/llmcc/logs` |
+| Hugging Face token | Credential Manager (`LLMCC`) | `/etc/llmcc/llmcc.env` (`HF_TOKEN`) |
+| Web account | — | `/var/lib/llmcc/server.json` (salted hash) |
 
-`LLMCC_HOME` cambia la carpeta de datos. LLMCC no modifica las instalaciones de llama.cpp que ya
-tengas: solo las detecta y las usa.
+`LLMCC_HOME` changes the data folder. LLMCC never modifies llama.cpp installations you already have:
+it only detects and uses them.
 
-## Compilar desde el código
+## Building from source
 
-Requisitos: Rust estable, Node.js 20+ y, en Windows, las herramientas de C++ de Visual Studio.
+Requirements: stable Rust, Node.js 20+ and, on Windows, the Visual Studio C++ build tools.
 
 ```bash
-# App de escritorio (Windows)
+# Desktop app (Windows)
 cd app && npm install
-npm run tauri dev                 # desarrollo
-npm run tauri build               # release + instalador en target/release/bundle/nsis/
+npm run tauri dev                 # development
+npm run tauri build               # release + installer in target/release/bundle/nsis/
 
 # CLI
 cargo build --release -p llmcc    # target/release/llmcc(.exe)
 
-# LLMCC Server (Linux): primero la interfaz web, después el binario
+# LLMCC Server (Linux): first the web UI, then the binary
 cd app && npm ci && npm run build:web && cd ..
 cargo build --release -p llmcc-server
-# Binario estático desde cualquier sistema (musl, x86_64 y aarch64):
+# Static binary from any OS (musl, x86_64 and aarch64):
 cargo zigbuild --release -p llmcc-server --target x86_64-unknown-linux-musl
 
 # Tests
-cargo test                        # núcleo, CLI y supervisor (sin GPU, modelos ni red)
+cargo test                        # core, CLI and supervisor (no GPU, models or network needed)
 cargo clippy --workspace --all-targets -- -D warnings
 cd app && npm run check
 ```
 
 ```
-crates/llmcc-core         núcleo: GGUF, estimador, hardware, supervisor, biblioteca (SQLite),
-                          llama.cpp, Hugging Face, descargas, diagnóstico, Hermes
-crates/llmcc-cli          CLI `llmcc`
-crates/llmcc-server       LLMCC Server (axum): la app de escritorio compilada sin ventana
-crates/tauri-shim*        cuña de Tauri para compilar los comandos de la app en el servidor
-crates/fake-llama-server  imitación de llama-server para los tests
-crates/focus-dummy        ventana de prueba para Focus
-app/                      escritorio: Tauri 2 + Svelte 5 (src/web: la variante del navegador)
-server/                   install.sh, proxmox-ct.sh y el script de Hermes por SSH
-docs/                     guías: servidor, Hermes, router, Focus, chat, Strata, mmap
+crates/llmcc-core         core: GGUF, estimator, hardware, supervisor, library (SQLite),
+                          llama.cpp, Hugging Face, downloads, diagnostics, Hermes
+crates/llmcc-cli          `llmcc` CLI
+crates/llmcc-server       LLMCC Server (axum): the desktop app built without a window
+crates/tauri-shim*        Tauri shim to build the app's commands on the server
+crates/fake-llama-server  llama-server stand-in for the tests
+crates/focus-dummy        test window for Focus
+app/                      desktop: Tauri 2 + Svelte 5 (src/web: the browser variant)
+app/src/i18n              translations (en.json, zh.json; keys are the Spanish source strings)
+server/                   install.sh, proxmox-ct.sh and the Hermes-over-SSH script
+docs/                     guides (in Spanish): server, Hermes, router, Focus, chat, Strata, mmap
 ```
 
-Más: [pruebas en Windows](docs/PRUEBAS-WINDOWS.md) · [Focus](docs/FOCUS.md) ·
-[chat con herramientas](docs/AGENTE.md) · [router de Hermes](docs/ROUTER.md) · [mmap](docs/MMAP.md) ·
-[Strata](docs/STRATA.md) · [capturas](docs/capturas/README.md).
+### Translations
 
-## Licencia
+The source strings are Spanish; `app/src/i18n/en.json` and `zh.json` map them to English and
+Chinese, with `{0}` placeholders for the variable parts. To find what's missing:
 
-MIT o Apache-2.0, a tu elección ([LICENSE-MIT](LICENSE-MIT), [LICENSE-APACHE](LICENSE-APACHE)).
-llama.cpp, los modelos y Hermes tienen sus propias licencias.
+```bash
+cd app
+node scripts/i18n-extract.mjs     # collects the strings from Svelte, TypeScript and Rust
+node scripts/i18n-missing.mjs     # lists the ones without a translation
+```
+
+Corrections and new languages are welcome.
+
+More (in Spanish): [Windows tests](docs/PRUEBAS-WINDOWS.md) · [Focus](docs/FOCUS.md) ·
+[chat with tools](docs/AGENTE.md) · [Hermes router](docs/ROUTER.md) · [mmap](docs/MMAP.md) ·
+[Strata](docs/STRATA.md) · [screenshots](docs/capturas/README.md).
+
+## License
+
+MIT or Apache-2.0, at your option ([LICENSE-MIT](LICENSE-MIT), [LICENSE-APACHE](LICENSE-APACHE)).
+llama.cpp, the models and Hermes have their own licenses.

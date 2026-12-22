@@ -323,7 +323,7 @@ export interface HermesModel {
 }
 export interface HermesState {
   paths: { router_config: string; router_script: string | null; hermes_config: string | null; logs: string | null };
-  engine: string | null; router_port: number; llama_port: number; common: string[]; provider: string | null;
+  engine: string | null; router_port: number; llama_port: number; key?: string | null; common: string[]; provider: string | null;
   models: HermesModel[]; overhead: { tokens: number; source: string; samples: [string, number][] };
   loaded?: { profile: string; pid: number; dedicated: number; shared: number; gpu_free?: number | null; spill?: boolean } | null;
 }

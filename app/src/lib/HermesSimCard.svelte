@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { locale } from "../i18n";
   // Bloque Hermes del Simulador: lo que ocupa una sesión de Hermes (prompt de
   // sistema, skills, memorias y tools) frente al contexto, si el motor del
   // router carga el modelo, sus entradas en Hermes, el router y sus modelos.
@@ -34,7 +35,7 @@
   const engineName = $derived(info?.engine ? info.engine.replace(/[\\/]llama-server\.exe$/i, "").split(/[\\/]/).pop() : null);
   const bad = $derived(!!info?.engine_explained || info?.entries.some((e) => e.last_error));
   const k = (n: number) => (n / 1000).toFixed(1) + "K";
-  const day = (iso: string) => (iso ? new Date(iso).toLocaleDateString() : "");
+  const day = (iso: string) => (iso ? new Date(iso).toLocaleDateString(locale) : "");
 </script>
 
 {#snippet breakdown()}
@@ -46,7 +47,7 @@
       </div>
       {#each shown as p (p.name)}
         <div class="part">
-          <span class="name small" title="{p.chars.toLocaleString()} caracteres">{p.name}</span>
+          <span class="name small" title="{p.chars.toLocaleString(locale)} caracteres">{p.name}</span>
           <div class="bar"><div class={p.kind} style="width:{(p.tokens / maxPart) * 100}%"></div></div>
           <span class="tok small mono">{k(p.tokens)}</span>
         </div>

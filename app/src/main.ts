@@ -3,6 +3,7 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import App from "./App.svelte";
 import { applyTheme, loadTheme } from "./lib/theme";
 import { IS_WEB } from "./lib/edition";
+import { startI18n, tr } from "./i18n";
 import "./app.css";
 
 applyTheme(loadTheme());
@@ -10,6 +11,11 @@ applyTheme(loadTheme());
 const target = document.getElementById("app")!;
 
 async function start() {
+  await startI18n().catch((e) => console.error("i18n", e));
+  if (!IS_WEB) {
+    const { invoke } = await import("@tauri-apps/api/core");
+    invoke("tray_labels", { open: tr("Abrir LLMCC"), quit: tr("Salir") }).catch(() => {});
+  }
   // LLMCC Server: antes de la app, crear la cuenta (primer inicio) o entrar.
   if (IS_WEB) {
     const { auth } = await import("./web/auth");
