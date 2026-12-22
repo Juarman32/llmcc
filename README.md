@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/marca/banner.svg" alt="LLMCC — Local LLM Control Center" width="100%">
+  <img src="docs/marca/banner-animado.svg" alt="LLMCC — Local LLM Control Center" width="100%">
 </p>
 
 <p align="center"><b>English</b> · <a href="README.es.md">Español</a> · <a href="README.zh-CN.md">简体中文</a></p>
@@ -50,13 +50,10 @@ GitHub when you search for models or download llama.cpp).
 
 ![My PC](docs/capturas/escritorio-mi-pc.png)
 
-<p align="center">
-  <img src="docs/marca/banner-animado.svg" alt="LLMCC" width="100%">
-</p>
-
 ## Contents
 
 - [What it does](#what-it-does)
+  - [Advanced Simulator](#advanced-simulator)
 - [What's new](#whats-new)
 - [Downloads](#downloads)
 - [Windows: install and first run](#windows-install-and-first-run)
@@ -111,6 +108,18 @@ GitHub when you search for models or download llama.cpp).
 </table>
 
 *(Screenshots are of the Spanish interface; switch language in Settings.)*
+
+### Advanced Simulator
+
+![Advanced Simulator](docs/capturas/escritorio-simulador-avanzado-en.png)
+
+The **Simple / Advanced** switch at the top right of the Simulator opens every option of your llama-server, not just the handful that change memory use:
+
+- **Read from your own binary.** LLMCC runs `llama-server --help` on the engine you picked and builds the list from it, so you see the flags of *that* exact version, with llama.cpp's own help text (in English) and its defaults. If it can't read the help (wrong path, missing file), it says so instead of guessing.
+- **Grouped and searchable.** Context and KV cache, GPU and split, model loading, CPU and threads, sampling, template and reasoning, tools, slots and prompt cache, server and network, multimodal… Each group shows how many flags it has (or how many you changed). The search box matches flags and descriptions.
+- **Live estimate.** Flags tagged **estimate** (`--ctx-size`, `--batch-size`, `--ubatch-size`, `--gpu-layers`, KV cache type, Flash Attention, `--n-cpu-moe`…) are the same controls as Simple mode: change one and the verdict at the top (*Fits comfortably*, *Just fits*, *Needs free RAM*…) and the GiB of RAM/VRAM left update right away. Other tags: **per request** (each request can override it) and **secret** (never exported with a profile).
+- **Live command and checks.** On a wide window a side column shows the exact command line (with a copy button) and checks types, ranges and conflicting flags against your llama-server version. Errors keep **Start model** disabled until fixed. The *Verified configuration* badge means the rule set found nothing wrong.
+- **Profiles.** Save the setup with a name (kept by scope: server, loading, generation, agent), apply task **Templates**, **Import/Export** profiles to share them, or **Send to Hermes** to add the model with this configuration to the Hermes router.
 
 ## What's new
 

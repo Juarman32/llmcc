@@ -12,6 +12,9 @@ Windows 11 con escalado al 150 %, ventana de 1100×760, datos de prueba.
 | [escritorio-diagnostico.png](escritorio-diagnostico.png) | escritorio diagnostico |
 | [escritorio-mi-pc.png](escritorio-mi-pc.png) | escritorio mi pc |
 | [escritorio-motor.png](escritorio-motor.png) | escritorio motor |
+| [escritorio-simulador-avanzado-en.png](escritorio-simulador-avanzado-en.png) | escritorio simulador avanzado en |
+| [escritorio-simulador-avanzado-es.png](escritorio-simulador-avanzado-es.png) | escritorio simulador avanzado es |
+| [escritorio-simulador-avanzado-zh.png](escritorio-simulador-avanzado-zh.png) | escritorio simulador avanzado zh |
 | [escritorio-simulador.png](escritorio-simulador.png) | escritorio simulador |
 | [escritorio-strata.png](escritorio-strata.png) | escritorio strata |
 | [servidor-crear-cuenta.png](servidor-crear-cuenta.png) | servidor crear cuenta |

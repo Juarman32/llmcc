@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/marca/banner.svg" alt="LLMCC — Local LLM Control Center" width="100%">
+  <img src="docs/marca/banner-animado.svg" alt="LLMCC — Local LLM Control Center" width="100%">
 </p>
 
 <p align="center"><a href="README.md">English</a> · <b>Español</b> · <a href="README.zh-CN.md">简体中文</a></p>
@@ -49,13 +49,10 @@ GitHub cuando buscas modelos o descargas llama.cpp).
 
 ![Mi PC](docs/capturas/escritorio-mi-pc.png)
 
-<p align="center">
-  <img src="docs/marca/banner-animado.svg" alt="LLMCC" width="100%">
-</p>
-
 ## Índice
 
 - [Qué hace](#qué-hace)
+  - [Simulador avanzado](#simulador-avanzado)
 - [Novedades](#novedades)
 - [Descargas](#descargas)
 - [Windows: instalar y primer uso](#windows-instalar-y-primer-uso)
@@ -108,6 +105,18 @@ GitHub cuando buscas modelos o descargas llama.cpp).
 <td align="center">LLMCC Server en el navegador</td>
 </tr>
 </table>
+
+### Simulador avanzado
+
+![Simulador avanzado](docs/capturas/escritorio-simulador-avanzado-es.png)
+
+El interruptor **Sencillo / Avanzado** de arriba a la derecha del Simulador abre todas las opciones de tu llama-server, no solo las pocas que cambian la memoria:
+
+- **Leído de tu propio binario.** LLMCC ejecuta `llama-server --help` del motor que hayas elegido y monta la lista a partir de ahí, así que ves los flags de *esa* versión exacta, con la ayuda original de llama.cpp (en inglés) y sus valores por defecto. Si no puede leer la ayuda (ruta mal puesta, archivo que falta), lo dice en vez de inventar.
+- **Agrupado y con buscador.** Contexto y KV cache, GPU y reparto, carga del modelo, CPU e hilos, muestreo, plantilla y razonamiento, herramientas, slots y caché de prompts, servidor y red, multimodal… Cada grupo muestra cuántos flags tiene (o cuántos has cambiado). El buscador encuentra por flag y por descripción.
+- **Estimación en vivo.** Los flags marcados con **estimación** (`--ctx-size`, `--batch-size`, `--ubatch-size`, `--gpu-layers`, tipo de KV cache, Flash Attention, `--n-cpu-moe`…) son los mismos controles del modo sencillo: al cambiar uno se actualizan al momento el veredicto de arriba (*Cabe cómodamente*, *Cabe justo*, *Necesita liberar RAM*…) y los GiB de RAM y VRAM que quedan libres. Otras etiquetas: **por petición** (cada petición puede cambiarlo) y **secreto** (nunca se exporta con el perfil).
+- **Comando y comprobaciones en vivo.** Con la ventana ancha aparece una columna con la línea de comando exacta (con botón de copiar) y las comprobaciones de tipos, rangos y flags incompatibles contra tu versión de llama-server. Si hay errores, **Iniciar modelo** queda desactivado hasta corregirlos. La etiqueta *Configuración verificada* indica que la malla de reglas no ha encontrado nada mal.
+- **Perfiles.** Guarda la configuración con un nombre (separada por ámbito: servidor, carga, generación y agente), aplica **Plantillas** por tarea, **Importa/Exporta** perfiles para compartirlos o usa **Enviar a Hermes** para añadir el modelo con esta configuración al router de Hermes.
 
 ## Novedades
 

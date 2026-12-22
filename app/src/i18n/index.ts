@@ -118,12 +118,11 @@ function lookup(s: string, depth: number): string | null {
   const e = exact.get(s);
   if (e !== undefined) return e;
   if (depth > 8 || s.length < 2) return null;
-  const r =
-    tryPatterns(prefix.get(s.slice(0, 2)), s, depth) ??
-    tryPatterns(suffix.get(s.slice(-2)), s, depth) ??
-    tryPatterns(loose, s, depth);
+  const r = tryPatterns(prefix.get(s.slice(0, 2)), s, depth) ?? tryPatterns(suffix.get(s.slice(-2)), s, depth);
   if (r != null) return r;
   // "A · B", "A: B": se parte por el primer separador y cada lado por su cuenta.
+  // Antes que las plantillas sin texto fijo en los extremos ("{0} de {1}"),
+  // que si no se comerían frases enteras.
   for (const sep of [" · ", " — ", ": "]) {
     const i = s.indexOf(sep);
     if (i > 0) {
@@ -132,7 +131,7 @@ function lookup(s: string, depth: number): string | null {
       if (a != null || b != null) return (a ?? s.slice(0, i)) + sep + (b ?? s.slice(i + sep.length));
     }
   }
-  return null;
+  return tryPatterns(loose, s, depth);
 }
 
 /** Traduce un texto en español al idioma en uso (o lo deja igual). */

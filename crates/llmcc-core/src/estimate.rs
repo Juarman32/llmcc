@@ -558,7 +558,7 @@ pub fn assess(
         (
             Verdict::Comfortable,
             format!(
-                "Cabe con holgura: quedarían {:.1} GiB de RAM{}.",
+                "Quedarían libres {:.1} GiB de RAM{}.",
                 gib(ram_left),
                 vram_left.map_or(String::new(), |v| format!(" y {:.1} GiB de VRAM", gib(v)))
             ),

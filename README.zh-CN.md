@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="docs/marca/banner.svg" alt="LLMCC — Local LLM Control Center" width="100%">
+  <img src="docs/marca/banner-animado.svg" alt="LLMCC — Local LLM Control Center" width="100%">
 </p>
 
 <p align="center"><a href="README.md">English</a> · <a href="README.es.md">Español</a> · <b>简体中文</b></p>
@@ -48,13 +48,10 @@
 
 ![我的电脑](docs/capturas/escritorio-mi-pc.png)
 
-<p align="center">
-  <img src="docs/marca/banner-animado.svg" alt="LLMCC" width="100%">
-</p>
-
 ## 目录
 
 - [功能](#功能)
+  - [高级模拟器](#高级模拟器)
 - [更新内容](#更新内容)
 - [下载](#下载)
 - [Windows：安装与首次使用](#windows安装与首次使用)
@@ -109,6 +106,18 @@
 </table>
 
 *（截图为西班牙文界面；可在“设置”中切换语言。）*
+
+### 高级模拟器
+
+![高级模拟器](docs/capturas/escritorio-simulador-avanzado-zh.png)
+
+模拟器右上角的 **简易 / 高级** 开关会打开 llama-server 的全部选项，而不只是影响内存的那几个：
+
+- **直接读取你的程序。** LLMCC 对你选择的引擎运行 `llama-server --help` 并据此生成列表，所以你看到的是*该版本*的全部参数，附带 llama.cpp 原始帮助（英文）和默认值。如果读不到帮助（路径错误、文件缺失），会直接提示，而不是猜测。
+- **分组并可搜索。** 上下文和 KV 缓存、GPU 与分配、模型加载、CPU 和线程、采样、模板和推理、工具、槽位和提示词缓存、服务器和网络、多模态…… 每组显示参数数量（或你改过的数量）。搜索框可按参数名和说明查找。
+- **实时估算。** 标有 **估算** 的参数（`--ctx-size`、`--batch-size`、`--ubatch-size`、`--gpu-layers`、KV 缓存类型、Flash Attention、`--n-cpu-moe`……）与简易模式是同一组控件：改动后，顶部的结论（*轻松装下*、*刚好装下*、*需要释放内存*……）和剩余的内存/显存 GiB 会立即更新。其他标签：**按请求**（每个请求可覆盖）和 **机密**（导出配置时不包含）。
+- **实时命令和检查。** 窗口足够宽时，侧栏会显示完整命令行（可复制），并按你的 llama-server 版本检查类型、范围和互相冲突的参数。有错误时 **启动模型** 按钮不可用，直到修正。*已验证配置* 标签表示规则检查没有发现问题。
+- **配置。** 为当前设置命名保存（按服务器、加载、生成、智能体分开保存），套用按任务的 **模板**，**导入/导出** 配置以便分享，或用 **发送到 Hermes** 把这个模型连同配置加入 Hermes 路由。
 
 ## 更新内容
 
