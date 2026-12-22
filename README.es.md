@@ -49,9 +49,14 @@ GitHub cuando buscas modelos o descargas llama.cpp).
 
 ![Mi PC](docs/capturas/escritorio-mi-pc.png)
 
+<p align="center">
+  <img src="docs/marca/banner-animado.svg" alt="LLMCC" width="100%">
+</p>
+
 ## Índice
 
 - [Qué hace](#qué-hace)
+- [Novedades](#novedades)
 - [Descargas](#descargas)
 - [Windows: instalar y primer uso](#windows-instalar-y-primer-uso)
 - [LLMCC Server (Linux)](#llmcc-server-linux)
@@ -104,6 +109,32 @@ GitHub cuando buscas modelos o descargas llama.cpp).
 </tr>
 </table>
 
+## Novedades
+
+### 0.1.1 — 22-12-2026
+
+**Nuevo**
+- Interfaz en **español, inglés y chino simplificado** (*Configuración → Idioma*). El menú de la bandeja, las fechas y los números siguen el idioma.
+- El instalador está en esos mismos tres idiomas.
+- El asistente del chat responde en el idioma en que le escribes.
+- README en tres idiomas, con badges y banners.
+
+**Correcciones**
+- **LLMCC Server:** «Abrir chat» no funcionaba desde otro equipo, porque llama-server solo escucha en el servidor. Ahora abre la página Chat.
+- **LLMCC Server detrás de `tailscale serve`:** todos los clientes parecían venir de 127.0.0.1, así que 8 intentos fallidos de cualquiera bloqueaban a todos durante 10 minutos. Ahora el bloqueo usa la IP real de cada cliente. La cookie de sesión también va marcada como `Secure` en HTTPS.
+- **`llmcc-server --help`** arrancaba un servidor con la configuración por defecto, y creaba su carpeta de datos, en vez de mostrar la ayuda. Ahora las opciones desconocidas se rechazan.
+- **Hermes en otra máquina:** al YAML que LLMCC ofrece para copiar le faltaba `api_key` cuando el router tiene clave.
+
+### 0.1.0 — 18-12-2026
+
+- Primera versión pública: app de escritorio para Windows (instalador y portable), LLMCC Server para Linux (Proxmox, TrueNAS, VM), CLI y API HTTP.
+
+### Problemas conocidos
+
+- El ejecutable no está firmado, así que SmartScreen puede avisar la primera vez.
+- La CLI y las guías de `docs/` solo están en español.
+- En LLMCC Server, el router de Hermes no crea una clave de acceso por sí solo. Si escucha en la red, mantenlo dentro de tu red local o tailnet.
+
 ## Descargas
 
 En [**Releases**](https://github.com/Juarman32/llmcc/releases/latest):
@@ -149,18 +180,6 @@ Comparte datos con la versión instalada si están en el mismo PC.
 4. Abre el modelo en el **Simulador**, ajusta el contexto y pulsa **Iniciar modelo**.
 5. «Abrir chat» en **Motor** abre la interfaz web de llama-server, o usa la página **Chat**
    (en LLMCC Server, «Abrir chat» lleva a la página Chat).
-
-### La X de la ventana: minimizar o cerrar
-
-Por defecto, al pulsar la X **LLMCC se minimiza a la bandeja** (junto al reloj) y el motor sigue
-funcionando. La **primera vez** te pregunta qué prefieres:
-
-![¿Minimizar o cerrar?](docs/capturas/escritorio-cerrar.png)
-
-Se puede cambiar cuando quieras en **Configuración → Al cerrar la ventana**. Desde la bandeja: clic en
-el icono para abrir LLMCC; clic derecho → **Salir** para cerrarlo del todo.
-
-![Configuración](docs/capturas/escritorio-configuracion.png)
 
 ## LLMCC Server (Linux)
 

@@ -48,9 +48,14 @@
 
 ![我的电脑](docs/capturas/escritorio-mi-pc.png)
 
+<p align="center">
+  <img src="docs/marca/banner-animado.svg" alt="LLMCC" width="100%">
+</p>
+
 ## 目录
 
 - [功能](#功能)
+- [更新内容](#更新内容)
 - [下载](#下载)
 - [Windows：安装与首次使用](#windows安装与首次使用)
 - [LLMCC Server（Linux）](#llmcc-serverlinux)
@@ -105,6 +110,32 @@
 
 *（截图为西班牙文界面；可在“设置”中切换语言。）*
 
+## 更新内容
+
+### 0.1.1 — 2026-12-22
+
+**新增**
+- 界面支持 **简体中文、英文和西班牙文**（*设置 → 语言*）。托盘菜单、日期和数字也会跟随所选语言。
+- 安装程序同样提供这三种语言。
+- 聊天助手会用你提问时使用的语言回复。
+- README 提供三种语言，并加入了徽章和横幅。
+
+**修复**
+- **LLMCC Server：** 从另一台电脑无法使用“打开聊天”，因为 llama-server 只在服务器本机监听。现在它会打开聊天页面。
+- **在 `tailscale serve` 之后运行的 LLMCC Server：** 所有客户端看起来都来自 127.0.0.1，因此任何人登录失败 8 次都会把所有人锁定 10 分钟。现在按每个客户端的真实 IP 计算。通过 HTTPS 访问时，会话 Cookie 也会带上 `Secure` 标记。
+- **`llmcc-server --help`** 会用默认设置启动一个服务器（并创建数据文件夹），而不是显示帮助。现在会拒绝未知选项。
+- **另一台机器上的 Hermes：** 当路由设有密钥时，LLMCC 提供复制的 YAML 中缺少 `api_key`。
+
+### 0.1.0 — 2026-12-18
+
+- 首个公开版本：Windows 桌面应用（安装版和便携版）、Linux 版 LLMCC Server（Proxmox、TrueNAS、虚拟机）、命令行和 HTTP API。
+
+### 已知问题
+
+- 可执行文件没有签名，Windows SmartScreen 第一次运行时可能会提示。
+- 命令行和 `docs/` 中的指南只有西班牙文。
+- 在 LLMCC Server 上，Hermes 路由不会自动创建访问密钥。如果它在网络上监听，请只在局域网或 tailnet 内使用。
+
 ## 下载
 
 在 [**Releases**](https://github.com/Juarman32/llmcc/releases/latest) 页面：
@@ -150,16 +181,6 @@
    （在 LLMCC Server 上，“打开聊天”会跳转到聊天页面）。
 
 界面默认跟随系统语言（中文、西班牙文，其他情况为英文）；可在 **设置 → 语言** 中更改。
-
-### 窗口的 X：最小化还是关闭
-
-默认情况下，点击 X 会 **把 LLMCC 最小化到托盘**（时钟旁边），引擎继续运行。**第一次** 会询问你的偏好：
-
-![最小化还是关闭？](docs/capturas/escritorio-cerrar.png)
-
-随时可以在 **设置 → 关闭窗口时** 中更改。在托盘中：单击图标打开 LLMCC；右键 → **退出** 完全关闭。
-
-![设置](docs/capturas/escritorio-configuracion.png)
 
 ## LLMCC Server（Linux）
 

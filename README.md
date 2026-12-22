@@ -50,9 +50,14 @@ GitHub when you search for models or download llama.cpp).
 
 ![My PC](docs/capturas/escritorio-mi-pc.png)
 
+<p align="center">
+  <img src="docs/marca/banner-animado.svg" alt="LLMCC" width="100%">
+</p>
+
 ## Contents
 
 - [What it does](#what-it-does)
+- [What's new](#whats-new)
 - [Downloads](#downloads)
 - [Windows: install and first run](#windows-install-and-first-run)
 - [LLMCC Server (Linux)](#llmcc-server-linux)
@@ -107,6 +112,32 @@ GitHub when you search for models or download llama.cpp).
 
 *(Screenshots are of the Spanish interface; switch language in Settings.)*
 
+## What's new
+
+### 0.1.1 — 2026-12-22
+
+**New**
+- Interface in **English, Spanish and Simplified Chinese** (*Settings → Language*). The tray menu, dates and numbers follow the language.
+- The installer is available in the same three languages.
+- The chat assistant replies in the language you write in.
+- README in three languages, with badges and banners.
+
+**Fixes**
+- **LLMCC Server:** "Open chat" didn't work from another machine, because llama-server only listens on the server. It now opens the Chat page.
+- **LLMCC Server behind `tailscale serve`:** every client looked like 127.0.0.1, so 8 failed logins from anyone locked everybody out for 10 minutes. The lockout now uses each client's real IP. The session cookie is also marked `Secure` over HTTPS.
+- **`llmcc-server --help`** started a server with the default settings, and created its data folder, instead of showing the help. Unknown options are now rejected.
+- **Hermes on another machine:** the YAML that LLMCC offers to copy was missing `api_key` when the router has a key.
+
+### 0.1.0 — 2026-12-18
+
+- First public release: Windows desktop app (installer and portable), LLMCC Server for Linux (Proxmox, TrueNAS, VM), CLI and HTTP API.
+
+### Known issues
+
+- The executable is not signed, so SmartScreen may warn the first time.
+- The CLI and the guides in `docs/` are in Spanish only.
+- On LLMCC Server, the Hermes router does not create an access key on its own. If it listens on the network, keep it inside your LAN or tailnet.
+
 ## Downloads
 
 From [**Releases**](https://github.com/Juarman32/llmcc/releases/latest):
@@ -156,18 +187,6 @@ It shares data with the installed version if both are on the same PC.
 
 The interface follows your system language (Spanish, Chinese, otherwise English); change it in
 **Settings → Language**.
-
-### The window's X: minimize or close
-
-By default, pressing the X **minimizes LLMCC to the tray** (next to the clock) and the engine keeps
-running. The **first time**, it asks what you prefer:
-
-![Minimize or close?](docs/capturas/escritorio-cerrar.png)
-
-You can change it at any time in **Settings → When closing the window**. From the tray: click the
-icon to open LLMCC; right-click → **Quit** to close it completely.
-
-![Settings](docs/capturas/escritorio-configuracion.png)
 
 ## LLMCC Server (Linux)
 
