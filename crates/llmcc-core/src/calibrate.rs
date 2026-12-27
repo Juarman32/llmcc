@@ -47,7 +47,7 @@ pub fn backend_of(m: &MeasuredMemory) -> Option<String> {
 /// (real − estimada) / estimada para una ejecución.
 pub fn deviation(estimate: &Estimate, real_vram: u64) -> Option<f64> {
     (estimate.total.vram > 0 && real_vram > 0)
-        .then(|| (real_vram as f64 - estimate.total.vram as f64) / estimate.total.vram as f64)
+        .then_some((real_vram as f64 - estimate.total.vram as f64) / estimate.total.vram as f64)
 }
 
 pub fn sample(r: &Run) -> Option<Sample> {

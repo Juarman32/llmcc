@@ -45,7 +45,7 @@ impl Counters {
 
     /// Velocidades en el intervalo desde `prev` (tok/s), si hubo trabajo.
     pub fn rates_since(&self, prev: &Counters) -> (Option<f64>, Option<f64>) {
-        let rate = |dt: f64, ds: f64| (dt > 0.0 && ds > 0.0).then(|| dt / ds);
+        let rate = |dt: f64, ds: f64| (dt > 0.0 && ds > 0.0).then_some(dt / ds);
         (
             rate(
                 self.prompt_tokens - prev.prompt_tokens,
