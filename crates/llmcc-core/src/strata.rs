@@ -58,9 +58,9 @@ pub fn command(root: &Path) -> Command {
         root.join("python").join("bin").join("python3")
     };
     let mut c = if py.is_file() {
-        Command::new(py)
+        crate::proc::cmd(py)
     } else {
-        Command::new(if cfg!(windows) { "python" } else { "python3" })
+        crate::proc::cmd(if cfg!(windows) { "python" } else { "python3" })
     };
     c.arg(root.join("strata.py"))
         .current_dir(root)
@@ -296,7 +296,7 @@ pub fn cancel_download() -> Result<bool, String> {
     match pid {
         Some(pid) if pid != 0 => {
             DOWNLOAD_CANCELLED.store(true, std::sync::atomic::Ordering::SeqCst);
-            let mut c = Command::new("taskkill");
+            let mut c = crate::proc::cmd("taskkill");
             c.args(["/PID", &pid.to_string(), "/T", "/F"])
                 .stdout(Stdio::null())
                 .stderr(Stdio::null());
@@ -480,7 +480,7 @@ print(json.dumps({'ok': True, 'rows': out, 'ram_gb': hw.get('ram_gb'), 'disk_fre
     } else {
         root.join("python").join("bin").join("python3")
     };
-    let mut c = Command::new(if py.is_file() {
+    let mut c = crate::proc::cmd(if py.is_file() {
         py
     } else {
         PathBuf::from("python")
@@ -604,7 +604,7 @@ pub async fn install(
     let file = dir.join("install.ps1");
     std::fs::write(&file, script).map_err(|e| e.to_string())?;
     let res = tokio::task::spawn_blocking(move || {
-        let mut c = Command::new("powershell.exe");
+        let mut c = crate::proc::cmd("powershell.exe");
         c.args([
             "-NoProfile",
             "-NonInteractive",
@@ -958,7 +958,7 @@ pub fn remove_installed(root: &Path, id: &str) -> Result<InstalledModel, String>
             foreach ($p in Get-Content -LiteralPath $env:LLMCC_LIST -Encoding UTF8) { if (-not $p) { continue }; \
             if (Test-Path -LiteralPath $p -PathType Container) { [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteDirectory($p, 'OnlyErrorDialogs', 'SendToRecycleBin') } \
             elseif (Test-Path -LiteralPath $p) { [Microsoft.VisualBasic.FileIO.FileSystem]::DeleteFile($p, 'OnlyErrorDialogs', 'SendToRecycleBin') } }";
-        let mut c = Command::new("powershell.exe");
+        let mut c = crate::proc::cmd("powershell.exe");
         c.args(["-NoProfile", "-NonInteractive", "-Command", PS])
             .env("LLMCC_LIST", &list)
             .stdin(Stdio::null())

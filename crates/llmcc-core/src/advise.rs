@@ -170,7 +170,7 @@ pub fn fit_args(model: &Path, p: &EstimateParams, ngl: u32) -> Vec<String> {
 /// segundo en modelos locales). `None` si no está o no se entiende la salida.
 pub fn dry_run(server: &Path, model: &Path, p: &EstimateParams, ngl: u32) -> Option<Fit> {
     let tool = fit_tool(server)?;
-    let mut cmd = std::process::Command::new(tool);
+    let mut cmd = crate::proc::cmd(tool);
     cmd.args(fit_args(model, p, ngl))
         .stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::piped())

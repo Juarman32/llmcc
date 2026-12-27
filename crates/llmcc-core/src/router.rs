@@ -131,8 +131,8 @@ pub mod autostart {
         }
         #[cfg(not(windows))]
         {
-            let _ = (path, name);
-            None
+            let _ = path;
+            desktop_get(&autostart_dir()?, name)
         }
     }
 
@@ -164,9 +164,178 @@ pub mod autostart {
         }
         #[cfg(not(windows))]
         {
-            let _ = (path, name, command);
-            Err("El arranque automático solo está disponible en Windows.".into())
+            let _ = path;
+            let dir = autostart_dir().ok_or("no se encuentra la carpeta de configuración")?;
+            desktop_set(&dir, name, command)
         }
+    }
+
+    /// `Exec=` de un .desktop para arrancar `args` (el primero es el programa),
+    /// con las comillas de la especificación de freedesktop.
+    #[cfg(not(windows))]
+    pub fn command_line(args: &[&std::ffi::OsStr]) -> String {
+        args.iter()
+            .map(|a| exec_quote(&a.to_string_lossy()))
+            .collect::<Vec<_>>()
+            .join(" ")
+    }
+
+    /// Un argumento de `Exec=`: entre comillas si hace falta, con `"`, `` ` ``,
+    /// `$` y `\` escapados, y `%` doblado (si no, sería un código de campo).
+    #[cfg_attr(windows, allow(dead_code))]
+    fn exec_quote(a: &str) -> String {
+        let plain = !a.is_empty()
+            && a.chars()
+                .all(|c| c.is_ascii_alphanumeric() || "-_./:=+,@".contains(c));
+        if plain {
+            return a.to_string();
+        }
+        let mut o = String::from("\"");
+        for c in a.chars() {
+            match c {
+                '"' | '`' | '$' | '\\' => {
+                    o.push('\\');
+                    o.push(c);
+                }
+                '%' => o.push_str("%%"),
+                c => o.push(c),
+            }
+        }
+        o.push('"');
+        o
+    }
+
+    /// `$XDG_CONFIG_HOME/autostart` (por defecto `~/.config/autostart`).
+    #[cfg(not(windows))]
+    fn autostart_dir() -> Option<std::path::PathBuf> {
+        std::env::var_os("XDG_CONFIG_HOME")
+            .map(std::path::PathBuf::from)
+            .filter(|p| p.is_absolute())
+            .or_else(|| directories::BaseDirs::new().map(|b| b.home_dir().join(".config")))
+            .map(|c| c.join("autostart"))
+    }
+
+    #[cfg_attr(windows, allow(dead_code))]
+    fn desktop_file(dir: &std::path::Path, name: &str) -> std::path::PathBuf {
+        let slug: String = name
+            .chars()
+            .map(|c| {
+                if c.is_ascii_alphanumeric() {
+                    c.to_ascii_lowercase()
+                } else {
+                    '-'
+                }
+            })
+            .collect();
+        dir.join(format!("{}.desktop", slug.trim_matches('-')))
+    }
+
+    /// Escapes de un valor de archivo .desktop (`\\`, `\n`, `\t`, `\s`, `\r`).
+    #[cfg_attr(windows, allow(dead_code))]
+    fn keyfile_escape(v: &str) -> String {
+        let mut o = String::new();
+        for c in v.chars() {
+            match c {
+                '\\' => o.push_str("\\\\"),
+                '\n' => o.push_str("\\n"),
+                '\t' => o.push_str("\\t"),
+                '\r' => o.push_str("\\r"),
+                c => o.push(c),
+            }
+        }
+        o
+    }
+
+    #[cfg_attr(windows, allow(dead_code))]
+    fn keyfile_unescape(v: &str) -> String {
+        let mut o = String::new();
+        let mut it = v.chars();
+        while let Some(c) = it.next() {
+            if c != '\\' {
+                o.push(c);
+                continue;
+            }
+            match it.next() {
+                Some('s') => o.push(' '),
+                Some('n') => o.push('\n'),
+                Some('t') => o.push('\t'),
+                Some('r') => o.push('\r'),
+                Some(x) => o.push(x),
+                None => o.push('\\'),
+            }
+        }
+        o
+    }
+
+    #[cfg_attr(windows, allow(dead_code))]
+    fn desktop_get(dir: &std::path::Path, name: &str) -> Option<String> {
+        let text = std::fs::read_to_string(desktop_file(dir, name)).ok()?;
+        let mut in_entry = false;
+        for line in text.lines() {
+            let l = line.trim();
+            if l.starts_with('[') {
+                in_entry = l == "[Desktop Entry]";
+            } else if in_entry && let Some(v) = l.strip_prefix("Exec=") {
+                return Some(keyfile_unescape(v));
+            }
+        }
+        None
+    }
+
+    #[cfg_attr(windows, allow(dead_code))]
+    fn desktop_set(dir: &std::path::Path, name: &str, command: Option<&str>) -> Result<(), String> {
+        let f = desktop_file(dir, name);
+        let Some(c) = command else {
+            return match std::fs::remove_file(&f) {
+                Err(e) if e.kind() != std::io::ErrorKind::NotFound => Err(e.to_string()),
+                _ => Ok(()),
+            };
+        };
+        std::fs::create_dir_all(dir).map_err(|e| e.to_string())?;
+        let body = format!(
+            "[Desktop Entry]\nType=Application\nName={}\nComment=LLMCC\nExec={}\nTerminal=false\nNoDisplay=true\nX-GNOME-Autostart-enabled=true\n",
+            keyfile_escape(name),
+            keyfile_escape(c)
+        );
+        let tmp = f.with_extension("desktop.tmp");
+        std::fs::write(&tmp, body).map_err(|e| e.to_string())?;
+        std::fs::rename(&tmp, &f).map_err(|e| e.to_string())
+    }
+
+    /// Ida y vuelta del .desktop con espacios, comillas, `$`, `%` y `\` en
+    /// las rutas.
+    #[test]
+    fn desktop_roundtrip() {
+        let d = tempfile::tempdir().unwrap();
+        let dir = d.path().join("autostart");
+        let args = [
+            "/home/u/Apps/LLMCC 0.2.AppImage",
+            "--router",
+            "/home/u/mis \"modelos\"/router $HOME 100% a\\b",
+        ];
+        let exec: String = args
+            .iter()
+            .map(|a| exec_quote(a))
+            .collect::<Vec<_>>()
+            .join(" ");
+        assert_eq!(
+            exec,
+            r#""/home/u/Apps/LLMCC 0.2.AppImage" --router "/home/u/mis \"modelos\"/router \$HOME 100%% a\\b""#
+        );
+        desktop_set(&dir, "LLMCC router de Hermes", Some(&exec)).unwrap();
+        let f = dir.join("llmcc-router-de-hermes.desktop");
+        let text = std::fs::read_to_string(&f).unwrap();
+        assert!(text.starts_with("[Desktop Entry]\nType=Application\n"));
+        assert_eq!(
+            desktop_get(&dir, "LLMCC router de Hermes").as_deref(),
+            Some(exec.as_str())
+        );
+        // Un argumento normal no se entrecomilla.
+        assert_eq!(exec_quote("--router"), "--router");
+        desktop_set(&dir, "LLMCC router de Hermes", None).unwrap();
+        desktop_set(&dir, "LLMCC router de Hermes", None).unwrap();
+        assert!(!f.exists());
+        assert_eq!(desktop_get(&dir, "LLMCC router de Hermes"), None);
     }
 
     /// En una clave de prueba (no en `Run`): escribe, lee con comillas y
@@ -181,7 +350,7 @@ pub mod autostart {
         set_in(path, "v", None).unwrap();
         set_in(path, "v", None).unwrap();
         assert_eq!(get_in(path, "v"), None);
-        let _ = std::process::Command::new("reg")
+        let _ = crate::proc::cmd("reg")
             .args(["delete", r"HKCU\Software\LLMCC-prueba-borrar", "/f"])
             .output();
     }
@@ -382,7 +551,7 @@ impl Router {
             .open(&log_path)
             .map_err(|e| format!("{}: {e}", log_path.display()))?;
         let err = out.try_clone().map_err(|e| e.to_string())?;
-        let mut c = tokio::process::Command::new(&exe);
+        let mut c = crate::proc::tcmd(&exe);
         crate::engine::lib_dir_env(c.as_std_mut());
         c.args(&args)
             .stdin(std::process::Stdio::null())
@@ -407,8 +576,7 @@ impl Router {
             "cargando perfil '{profile}' ({})",
             file_name(model)
         ));
-        let child = c
-            .spawn()
+        let child = crate::proc::spawn_tied(c)
             .map_err(|e| format!("no se pudo arrancar {}: {e}", exe.display()))?;
         let mut l = Loaded {
             child,
@@ -485,16 +653,14 @@ fn kill_tree(pid: u32) {
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
-        let _ = std::process::Command::new("taskkill")
+        let _ = crate::proc::cmd("taskkill")
             .args(["/PID", &pid.to_string(), "/T", "/F"])
             .creation_flags(0x0800_0000)
             .output();
     }
     #[cfg(not(windows))]
     {
-        let _ = std::process::Command::new("kill")
-            .arg(pid.to_string())
-            .output();
+        let _ = crate::proc::cmd("kill").arg(pid.to_string()).output();
     }
 }
 

@@ -1,9 +1,10 @@
 //! Detección de GPU en Linux: `nvidia-smi` para NVIDIA y sysfs para AMD e Intel.
 
 use std::path::Path;
-use std::process::Command;
 
-use super::{GpuInfo, GpuVendor, guess_integrated};
+use std::collections::HashMap;
+
+use super::{GpuInfo, GpuVendor, ProcessGpuMemory, guess_integrated};
 
 const MIB: u64 = 1024 * 1024;
 
@@ -19,9 +20,9 @@ pub fn detect_gpus(warnings: &mut Vec<String>) -> Vec<GpuInfo> {
 }
 
 fn nvidia_smi() -> Vec<GpuInfo> {
-    let Ok(out) = Command::new("nvidia-smi")
+    let Ok(out) = crate::proc::cmd("nvidia-smi")
         .args([
-            "--query-gpu=name,memory.total,memory.used",
+            "--query-gpu=name,memory.total,memory.used,pci.bus_id",
             "--format=csv,noheader,nounits",
         ])
         .output()
@@ -41,6 +42,7 @@ pub(crate) fn parse_nvidia_smi(s: &str) -> Vec<GpuInfo> {
             let name = it.next()?.to_string();
             let total: u64 = it.next()?.parse().ok()?;
             let used: u64 = it.next()?.parse().ok()?;
+            let bus = it.next().and_then(normalize_bus_id);
             Some(GpuInfo {
                 name,
                 vendor: GpuVendor::Nvidia,
@@ -50,8 +52,163 @@ pub(crate) fn parse_nvidia_smi(s: &str) -> Vec<GpuInfo> {
                 dedicated_used: Some(used * MIB),
                 integrated: false,
                 source: "nvidia-smi".into(),
-                luid: None,
+                luid: bus,
             })
+        })
+        .collect()
+}
+
+/// `00000000:01:00.0` (nvidia-smi) → `0000:01:00.0` (como sysfs y fdinfo).
+pub(crate) fn normalize_bus_id(b: &str) -> Option<String> {
+    let b = b.trim().to_lowercase();
+    let (dom, rest) = b.split_once(':')?;
+    if rest.len() != 7 || dom.is_empty() || !dom.chars().all(|c| c.is_ascii_hexdigit()) {
+        return None;
+    }
+    let dom = &dom[dom.len().saturating_sub(4)..];
+    Some(format!("{dom:0>4}:{rest}"))
+}
+
+/// Memoria de GPU por proceso.
+///
+/// - AMD e Intel: `/proc/<pid>/fdinfo/*` del DRM (`drm-memory-vram`,
+///   `drm-resident-vram0`, `drm-resident-local0`…), sin contar dos veces el
+///   mismo `drm-client-id` (un proceso puede tener el dispositivo abierto en
+///   varios descriptores).
+/// - NVIDIA: `nvidia-smi --query-compute-apps`.
+///
+/// Solo se ven los procesos del mismo usuario (o todos, si LLMCC es root).
+/// Clave del mapa interior: dirección PCI, como [`GpuInfo::luid`].
+pub fn all_process_gpu_memory(only: Option<u32>) -> HashMap<u32, ProcessGpuMemory> {
+    let mut out: HashMap<u32, ProcessGpuMemory> = HashMap::new();
+    let pids: Vec<u32> = match only {
+        Some(p) => vec![p],
+        None => std::fs::read_dir("/proc")
+            .map(|d| {
+                d.flatten()
+                    .filter_map(|e| e.file_name().to_str()?.parse().ok())
+                    .collect()
+            })
+            .unwrap_or_default(),
+    };
+    for pid in pids {
+        let Ok(fds) = std::fs::read_dir(format!("/proc/{pid}/fdinfo")) else {
+            continue;
+        };
+        let mut seen = std::collections::HashSet::new();
+        let mut m = ProcessGpuMemory::default();
+        for fd in fds.flatten() {
+            let Ok(text) = std::fs::read_to_string(fd.path()) else {
+                continue;
+            };
+            let Some(info) = parse_fdinfo(&text) else {
+                continue;
+            };
+            if !seen.insert((info.pdev.clone(), info.client_id)) {
+                continue;
+            }
+            *m.dedicated.entry(info.pdev.clone()).or_default() += info.vram;
+            *m.shared.entry(info.pdev).or_default() += info.gtt;
+        }
+        if m.dedicated_total() > 0 || m.shared.values().any(|v| *v > 0) {
+            out.insert(pid, m);
+        }
+    }
+    for (pid, bus, used) in nvidia_compute_apps() {
+        if only.is_some_and(|o| o != pid) {
+            continue;
+        }
+        *out.entry(pid)
+            .or_default()
+            .dedicated
+            .entry(bus)
+            .or_default() += used;
+    }
+    out
+}
+
+#[derive(Debug, PartialEq)]
+pub(crate) struct FdInfo {
+    pub pdev: String,
+    pub client_id: u64,
+    pub vram: u64,
+    pub gtt: u64,
+}
+
+/// Un archivo de `/proc/<pid>/fdinfo/<fd>`; `None` si no es de una GPU.
+pub(crate) fn parse_fdinfo(text: &str) -> Option<FdInfo> {
+    let mut pdev = None;
+    let mut client = None;
+    let (mut vram, mut gtt) = (None::<u64>, None::<u64>);
+    let size = |v: &str| -> Option<u64> {
+        let mut it = v.split_whitespace();
+        let n: u64 = it.next()?.parse().ok()?;
+        Some(match it.next().unwrap_or("") {
+            "KiB" => n * 1024,
+            "MiB" => n * MIB,
+            "GiB" => n * 1024 * MIB,
+            _ => n,
+        })
+    };
+    for l in text.lines() {
+        let Some((k, v)) = l.split_once(':') else {
+            continue;
+        };
+        let (k, v) = (k.trim(), v.trim());
+        match k {
+            "drm-pdev" => pdev = Some(v.to_lowercase()),
+            "drm-client-id" => client = v.parse().ok(),
+            // amdgpu (todas las versiones): memoria residente en VRAM / GTT.
+            "drm-memory-vram" => vram = Some(vram.unwrap_or(0).max(size(v)?)),
+            "drm-memory-gtt" => gtt = Some(gtt.unwrap_or(0).max(size(v)?)),
+            _ => {
+                // Formato común (amdgpu nuevo, xe, i915): drm-resident-<región>.
+                if let Some(r) = k.strip_prefix("drm-resident-") {
+                    let n = size(v)?;
+                    if r.starts_with("vram") || r.starts_with("local") {
+                        vram = Some(vram.unwrap_or(0).max(n));
+                    } else if r.starts_with("gtt") || r.starts_with("system") {
+                        gtt = Some(gtt.unwrap_or(0).max(n));
+                    }
+                }
+            }
+        }
+    }
+    if vram.is_none() && gtt.is_none() {
+        return None;
+    }
+    Some(FdInfo {
+        pdev: pdev?,
+        client_id: client?,
+        vram: vram.unwrap_or(0),
+        gtt: gtt.unwrap_or(0),
+    })
+}
+
+fn nvidia_compute_apps() -> Vec<(u32, String, u64)> {
+    let Ok(out) = crate::proc::cmd("nvidia-smi")
+        .args([
+            "--query-compute-apps=pid,used_memory,gpu_bus_id",
+            "--format=csv,noheader,nounits",
+        ])
+        .output()
+    else {
+        return vec![];
+    };
+    if !out.status.success() {
+        return vec![];
+    }
+    parse_compute_apps(&String::from_utf8_lossy(&out.stdout))
+}
+
+pub(crate) fn parse_compute_apps(s: &str) -> Vec<(u32, String, u64)> {
+    s.lines()
+        .filter_map(|l| {
+            let mut it = l.split(',').map(str::trim);
+            let pid = it.next()?.parse().ok()?;
+            let used: u64 = it.next()?.parse().ok()?;
+            let bus = normalize_bus_id(it.next()?)?;
+            Some((pid, bus, used * MIB))
         })
         .collect()
 }
@@ -90,6 +247,11 @@ pub(crate) fn drm_sysfs(
         // La misma tarjeta puede salir dos veces (card0 y card1 con simpledrm…).
         // En Linux `device` es un enlace a /sys/devices/pci…/0000:03:00.0.
         let slot = std::fs::canonicalize(&dev).unwrap_or_else(|_| dev.clone());
+        // Dirección PCI (0000:03:00.0): identifica la GPU, como el LUID en Windows.
+        let pci = slot
+            .file_name()
+            .map(|n| n.to_string_lossy().to_lowercase())
+            .filter(|n| n.contains(':'));
         if !seen.insert(slot) {
             continue;
         }
@@ -129,7 +291,7 @@ pub(crate) fn drm_sysfs(
                     shared_memory: read_u64(&dev.join("mem_info_gtt_total")).unwrap_or(0),
                     dedicated_used: read_u64(&dev.join("mem_info_vram_used")),
                     source: "sysfs".into(),
-                    luid: None,
+                    luid: pci.clone(),
                 });
             }
             0x8086 => {
@@ -157,7 +319,7 @@ pub(crate) fn drm_sysfs(
                     } else {
                         format!("sysfs+tabla ({driver})")
                     },
-                    luid: None,
+                    luid: pci.clone(),
                 });
                 if discrete && driver != "xe" && driver != "i915" {
                     warnings.push(format!("{}: sin driver «xe»/«i915» cargado (¿kernel antiguo?). Las Arc B necesitan kernel 6.12 o posterior.", gpus.last().unwrap().name));
@@ -177,7 +339,7 @@ pub(crate) fn drm_sysfs(
                     shared_memory: 0,
                     dedicated_used: None,
                     source: "sysfs".into(),
-                    luid: None,
+                    luid: pci.clone(),
                 });
             }
             _ => {}
@@ -329,6 +491,33 @@ mod tests {
         assert!(!g[1].integrated);
         assert!(g[1].name.contains("B580"));
         assert!(g[2].integrated);
+    }
+
+    #[test]
+    fn per_process_vram_from_fdinfo_and_nvidia() {
+        let amd = "pos:\t0\nflags:\t02100002\ndrm-driver:\tamdgpu\ndrm-pdev:\t0000:03:00.0\ndrm-client-id:\t42\ndrm-memory-vram:\t1048576 KiB\ndrm-memory-gtt:\t2048 KiB\n";
+        assert_eq!(
+            super::parse_fdinfo(amd),
+            Some(super::FdInfo {
+                pdev: "0000:03:00.0".into(),
+                client_id: 42,
+                vram: 1024 * super::MIB,
+                gtt: 2 * super::MIB,
+            })
+        );
+        let xe = "drm-driver:\txe\ndrm-pdev:\t0000:04:00.0\ndrm-client-id:\t7\ndrm-total-vram0:\t600 MiB\ndrm-resident-vram0:\t512 MiB\ndrm-resident-gtt:\t4 MiB\n";
+        let x = super::parse_fdinfo(xe).unwrap();
+        assert_eq!((x.vram, x.gtt), (512 * super::MIB, 4 * super::MIB));
+        // Un archivo que no es de GPU.
+        assert_eq!(super::parse_fdinfo("pos:\t0\nflags:\t0100002\n"), None);
+        assert_eq!(
+            super::parse_compute_apps("1234, 5120, 00000000:01:00.0\n"),
+            vec![(1234, "0000:01:00.0".to_string(), 5120 * super::MIB)]
+        );
+        assert_eq!(
+            super::normalize_bus_id("00000000:01:00.0").as_deref(),
+            Some("0000:01:00.0")
+        );
     }
 
     #[test]

@@ -751,9 +751,7 @@ async fn strata_open_chat(app: tauri::AppHandle, url: String) -> CmdResult<()> {
     }
     let open_outside = |u: &tauri::Url| {
         if matches!(u.scheme(), "http" | "https") {
-            let _ = std::process::Command::new("explorer.exe")
-                .arg(u.as_str())
-                .spawn();
+            let _ = llmcc_core::proc::open(u.as_str());
         }
     };
     let title = format!(
@@ -807,7 +805,7 @@ async fn strata_open_monitor(url: String) -> CmdResult<()> {
         return Err("solo para servidores locales".into());
     }
     let cmd = root.join("bin").join("strata.cmd");
-    let mut c = std::process::Command::new("cmd.exe");
+    let mut c = llmcc_core::proc::cmd("cmd.exe");
     #[cfg(windows)]
     {
         use std::os::windows::process::CommandExt;
@@ -2705,11 +2703,7 @@ fn open_url(url: String) -> CmdResult<()> {
     if !ok {
         return Err("Solo se abren enlaces http(s).".into());
     }
-    std::process::Command::new("explorer.exe")
-        .arg(&url)
-        .spawn()
-        .map_err(err)?;
-    Ok(())
+    llmcc_core::proc::open(&url).map_err(err)
 }
 
 /// Muestra un archivo en el Explorador (o abre su carpeta en otros sistemas).
@@ -2724,7 +2718,7 @@ fn reveal_path(path: PathBuf) -> CmdResult<()> {
         // `/select,` necesita la ruta pegada a la coma, sin comillas extra.
         let mut arg = std::ffi::OsString::from("/select,");
         arg.push(path.as_os_str());
-        std::process::Command::new("explorer")
+        llmcc_core::proc::cmd("explorer")
             .raw_arg(&arg)
             .spawn()
             .map_err(err)?;
@@ -2736,10 +2730,7 @@ fn reveal_path(path: PathBuf) -> CmdResult<()> {
         } else {
             path.parent().map(PathBuf::from).unwrap_or_default()
         };
-        std::process::Command::new("xdg-open")
-            .arg(dir)
-            .spawn()
-            .map_err(err)?;
+        llmcc_core::proc::open(dir).map_err(err)?;
     }
     Ok(())
 }
@@ -2786,17 +2777,7 @@ async fn logs_open_dir() -> CmdResult<()> {
 }
 
 fn open_folder(d: &Path) -> CmdResult<()> {
-    #[cfg(windows)]
-    let prog = "explorer";
-    #[cfg(target_os = "macos")]
-    let prog = "open";
-    #[cfg(all(unix, not(target_os = "macos")))]
-    let prog = "xdg-open";
-    std::process::Command::new(prog)
-        .arg(d)
-        .spawn()
-        .map_err(err)?;
-    Ok(())
+    llmcc_core::proc::open(d).map_err(err)
 }
 
 /// Línea del frontend (errores y avisos que ve el usuario).
@@ -3027,12 +3008,19 @@ pub fn run_router(dir: PathBuf) -> ! {
 const RUN_VALUE: &str = "LLMCC router de Hermes";
 
 fn router_command(dir: &Path) -> CmdResult<String> {
-    let exe = std::env::current_exe().map_err(err)?;
-    Ok(format!(
+    let exe = llmcc_core::proc::self_exe().map_err(err)?;
+    #[cfg(windows)]
+    return Ok(format!(
         "\"{}\" --router \"{}\"",
         exe.display(),
         dir.display()
-    ))
+    ));
+    #[cfg(not(windows))]
+    Ok(llmcc_core::router::autostart::command_line(&[
+        exe.as_os_str(),
+        "--router".as_ref(),
+        dir.as_os_str(),
+    ]))
 }
 
 /// Lo que hay ahora en el arranque de Windows para el router.
@@ -3045,12 +3033,12 @@ fn set_autostart(dir: Option<&Path>) -> CmdResult<()> {
         Some(d) => llmcc_core::router::autostart::set(RUN_VALUE, Some(&router_command(d)?)),
         None => llmcc_core::router::autostart::set(RUN_VALUE, None),
     }
-    .map_err(|e| format!("No se pudo activar el arranque con Windows: {e}"))
+    .map_err(|e| format!("No se pudo activar el arranque con el sistema: {e}"))
 }
 
 fn spawn_router(dir: &Path) -> CmdResult<()> {
-    let exe = std::env::current_exe().map_err(err)?;
-    let mut c = std::process::Command::new(exe);
+    let exe = llmcc_core::proc::self_exe().map_err(err)?;
+    let mut c = llmcc_core::proc::cmd(exe);
     c.arg("--router")
         .arg(dir)
         .stdin(std::process::Stdio::null())
@@ -3062,6 +3050,8 @@ fn spawn_router(dir: &Path) -> CmdResult<()> {
         // DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP | CREATE_NO_WINDOW
         c.creation_flags(0x0000_0008 | 0x0000_0200 | 0x0800_0000);
     }
+    // Linux: en su propia sesión, para que siga vivo al cerrar LLMCC.
+    llmcc_core::proc::detach(&mut c);
     c.spawn().map_err(err)?;
     Ok(())
 }
@@ -3189,7 +3179,7 @@ async fn hermes_router_run(state: State<'_, AppState>, run: bool) -> CmdResult<(
                 #[cfg(windows)]
                 {
                     use std::os::windows::process::CommandExt;
-                    let _ = std::process::Command::new("taskkill")
+                    let _ = llmcc_core::proc::cmd("taskkill")
                         .args(["/PID", &pid.to_string(), "/T", "/F"])
                         .creation_flags(0x0800_0000)
                         .output();
@@ -3197,7 +3187,7 @@ async fn hermes_router_run(state: State<'_, AppState>, run: bool) -> CmdResult<(
                 // Linux (llmcc-server): SIGINT, para que el router pare antes su llama-server.
                 #[cfg(unix)]
                 {
-                    let _ = std::process::Command::new("kill")
+                    let _ = llmcc_core::proc::cmd("kill")
                         .args(["-INT", &pid.to_string()])
                         .output();
                 }

@@ -57,6 +57,12 @@ fn obj(props: Value, required: &[&str]) -> Value {
     json!({"type": "object", "properties": props, "required": required})
 }
 
+/// Shells de `run_command`; el primero es el predeterminado.
+#[cfg(windows)]
+pub const SHELLS: &[&str] = &["powershell", "cmd"];
+#[cfg(not(windows))]
+pub const SHELLS: &[&str] = &["bash", "sh"];
+
 pub const TOOLS: &[ToolDef] = &[
     ToolDef {
         name: "list_dir",
@@ -166,10 +172,14 @@ pub const TOOLS: &[ToolDef] = &[
     ToolDef {
         name: "run_command",
         group: Group::Terminal,
-        description: "Ejecuta un comando en Windows (shell: powershell o cmd) en la carpeta cwd. timeout en segundos (máx. 600).",
+        description: if cfg!(windows) {
+            "Ejecuta un comando en Windows (shell: powershell o cmd) en la carpeta cwd. timeout en segundos (máx. 600)."
+        } else {
+            "Ejecuta un comando en Linux (shell: bash o sh) en la carpeta cwd, sin sudo ni terminal interactiva. timeout en segundos (máx. 600)."
+        },
         params: || {
             obj(
-                json!({"command": {"type": "string"}, "shell": {"type": "string", "enum": ["powershell", "cmd"]}, "cwd": {"type": "string"}, "timeout": {"type": "integer"}}),
+                json!({"command": {"type": "string"}, "shell": {"type": "string", "enum": SHELLS}, "cwd": {"type": "string"}, "timeout": {"type": "integer"}}),
                 &["command"],
             )
         },
@@ -227,13 +237,21 @@ pub const TOOLS: &[ToolDef] = &[
     ToolDef {
         name: "service_list",
         group: Group::Services,
-        description: "Lista servicios de Windows (filter por nombre).",
+        description: if cfg!(windows) {
+            "Lista servicios de Windows (filter por nombre)."
+        } else {
+            "Lista servicios de systemd (filter por nombre)."
+        },
         params: || obj(json!({"filter": {"type": "string"}}), &[]),
     },
     ToolDef {
         name: "service_control",
         group: Group::Services,
-        description: "Arranca, para o reinicia un servicio de Windows (action: start, stop, restart). Requiere administrador.",
+        description: if cfg!(windows) {
+            "Arranca, para o reinicia un servicio de Windows (action: start, stop, restart). Requiere administrador."
+        } else {
+            "Arranca, para o reinicia un servicio de systemd (action: start, stop, restart). El sistema pide la contraseña de administrador."
+        },
         params: || {
             obj(
                 json!({"name": {"type": "string"}, "action": {"type": "string", "enum": ["start", "stop", "restart"]}}),
@@ -505,7 +523,10 @@ pub fn prepare(name: &str, a: &Value, ctx: &Ctx) -> Result<Prepared, String> {
         }
         "run_command" => {
             let c = s(a, "command")?.to_string();
-            let shell = a["shell"].as_str().unwrap_or("powershell");
+            let shell = a["shell"].as_str().unwrap_or(SHELLS[0]);
+            if !SHELLS.contains(&shell) {
+                return Err(format!("shell: {}", SHELLS.join(" o ")));
+            }
             let cwd = match a["cwd"].as_str() {
                 Some(_) => path_arg(a, "cwd", ctx)?,
                 None => ctx
@@ -690,6 +711,53 @@ pub fn protected_service(name: &str) -> Option<String> {
         "gpsvc",
         "termservice",
     ];
+    // systemd: lo que deja sin sesión, sin red, sin disco o sin acceso.
+    const CRITICAL_LINUX: &[&str] = &[
+        "systemd-journald",
+        "systemd-logind",
+        "systemd-udevd",
+        "systemd-resolved",
+        "systemd-networkd",
+        "systemd-timesyncd",
+        "systemd-oomd",
+        "dbus",
+        "dbus-broker",
+        "polkit",
+        "networkmanager",
+        "wpa_supplicant",
+        "ssh",
+        "sshd",
+        "display-manager",
+        "gdm",
+        "gdm3",
+        "sddm",
+        "lightdm",
+        "accounts-daemon",
+        "udisks2",
+        "user@",
+        "getty@",
+        "cron",
+        "crond",
+        "apparmor",
+        "auditd",
+        "firewalld",
+        "ufw",
+        "nftables",
+        "tailscaled",
+        "docker",
+        "containerd",
+    ];
+    let unit = l.strip_suffix(".service").unwrap_or(&l);
+    let base = unit.split_once('@').map(|(b, _)| format!("{b}@"));
+    if !cfg!(windows)
+        && CRITICAL_LINUX
+            .iter()
+            .any(|c| *c == unit || base.as_deref() == Some(*c))
+    {
+        return Some(format!(
+            "«{name}» es un servicio básico del sistema: no se toca"
+        ));
+    }
     if CRITICAL.contains(&l.as_str()) || l == "securityhealthservice" {
         return Some(format!(
             "«{name}» es un servicio crítico de Windows: no se toca"
@@ -951,7 +1019,7 @@ pub async fn run(
         }
         "run_command" => {
             let c = s(a, "command")?;
-            let shell = a["shell"].as_str().unwrap_or("powershell");
+            let shell = a["shell"].as_str().unwrap_or(SHELLS[0]);
             let cwd = match a["cwd"].as_str() {
                 Some(_) => path_arg(a, "cwd", ctx)?,
                 None => ctx.cwd.clone().ok_or("indica cwd")?,
@@ -960,12 +1028,20 @@ pub async fn run(
                 return Err(format!("{} no es una carpeta", cwd.display()));
             }
             let timeout = a["timeout"].as_u64().unwrap_or(60).clamp(1, 600);
+            #[cfg(not(windows))]
+            let mut cmd = {
+                // bash o sh, sin perfil ni terminal: lo que pide el modelo, tal cual.
+                let mut k = crate::proc::tcmd(if shell == "sh" { "sh" } else { "bash" });
+                k.arg("-c").arg(c);
+                k
+            };
+            #[cfg(windows)]
             let mut cmd = if shell == "cmd" {
-                let mut k = tokio::process::Command::new("cmd.exe");
+                let mut k = crate::proc::tcmd("cmd.exe");
                 k.arg("/D").arg("/C").arg(c);
                 k
             } else {
-                let mut k = tokio::process::Command::new("powershell.exe");
+                let mut k = crate::proc::tcmd("powershell.exe");
                 k.args([
                     "-NoProfile",
                     "-NonInteractive",
@@ -986,8 +1062,14 @@ pub async fn run(
                 return Err("host no válido".into());
             }
             let n = a["count"].as_u64().unwrap_or(4).clamp(1, 10);
-            let mut cmd = tokio::process::Command::new("ping.exe");
+            #[cfg(windows)]
+            let mut cmd = crate::proc::tcmd("ping.exe");
+            #[cfg(windows)]
             cmd.args(["-n", &n.to_string(), h]);
+            #[cfg(not(windows))]
+            let mut cmd = crate::proc::tcmd("ping");
+            #[cfg(not(windows))]
+            cmd.args(["-c", &n.to_string(), "-W", "5", "--", h]);
             exec(cmd, 30, cancel).await
         }
         "port_check" => {
@@ -1052,8 +1134,12 @@ pub async fn run(
             if h.starts_with('-') || h.contains(char::is_whitespace) {
                 return Err("host no válido".into());
             }
-            let ssh = ssh_path().ok_or("no está instalado el cliente OpenSSH (ssh.exe)")?;
-            let mut cmd = tokio::process::Command::new(ssh);
+            let ssh = ssh_path().ok_or(if cfg!(windows) {
+                "no está instalado el cliente OpenSSH (ssh.exe)"
+            } else {
+                "no está instalado el cliente OpenSSH (ssh)"
+            })?;
+            let mut cmd = crate::proc::tcmd(ssh);
             cmd.args([
                 "-o",
                 "BatchMode=yes",
@@ -1078,12 +1164,34 @@ pub async fn run(
                 .as_str()
                 .unwrap_or("")
                 .replace(['\'', '"', '`', ';', '|', '&', '$'], "");
-            let mut cmd = tokio::process::Command::new("powershell.exe");
-            cmd.args(["-NoProfile", "-NonInteractive", "-Command"]);
-            cmd.arg(format!(
+            #[cfg(not(windows))]
+            {
+                let f: String = f
+                    .chars()
+                    .filter(|c| c.is_ascii_alphanumeric() || "-_.@".contains(*c))
+                    .collect();
+                let mut cmd = crate::proc::tcmd("systemctl");
+                cmd.args([
+                    "list-units",
+                    "--type=service",
+                    "--all",
+                    "--no-pager",
+                    "--plain",
+                ]);
+                if !f.is_empty() {
+                    cmd.arg(format!("*{f}*"));
+                }
+                exec(cmd, 30, cancel).await
+            }
+            #[cfg(windows)]
+            {
+                let mut cmd = crate::proc::tcmd("powershell.exe");
+                cmd.args(["-NoProfile", "-NonInteractive", "-Command"]);
+                cmd.arg(format!(
                 "[Console]::OutputEncoding=[Text.Encoding]::UTF8; Get-Service | Where-Object {{ $_.Name -like '*{f}*' -or $_.DisplayName -like '*{f}*' }} | Select-Object -First 80 Status, StartType, Name, DisplayName | Format-Table -AutoSize | Out-String -Width 200"
             ));
-            exec(cmd, 30, cancel).await
+                exec(cmd, 30, cancel).await
+            }
         }
         "service_control" => {
             let (n, act) = (s(a, "name")?, s(a, "action")?);
@@ -1093,20 +1201,51 @@ pub async fn run(
             if n.contains(['\'', '"', ';', '|', '&', '$', '`']) {
                 return Err("nombre de servicio no válido".into());
             }
-            let verb = match act {
-                "start" => "Start-Service",
-                "stop" => "Stop-Service",
-                _ => "Restart-Service",
-            };
-            let mut cmd = tokio::process::Command::new("powershell.exe");
-            cmd.args(["-NoProfile", "-NonInteractive", "-Command"]);
-            cmd.arg(format!("[Console]::OutputEncoding=[Text.Encoding]::UTF8; {verb} -Name '{n}' -ErrorAction Stop; Get-Service -Name '{n}' | Format-List Status, StartType, Name"));
-            exec(cmd, 60, cancel).await
+            #[cfg(not(windows))]
+            {
+                if n.starts_with('-') || n.contains(char::is_whitespace) {
+                    return Err("nombre de servicio no válido".into());
+                }
+                let verb = match act {
+                    "start" => "start",
+                    "stop" => "stop",
+                    _ => "restart",
+                };
+                // Sin sudo: si hace falta, polkit pide la contraseña en el escritorio.
+                let mut cmd = crate::proc::tcmd("systemctl");
+                cmd.args([verb, "--", n]);
+                let r = exec(cmd, 120, cancel).await?;
+                let mut st = crate::proc::tcmd("systemctl");
+                st.args(["status", "--no-pager", "--lines=0", "--", n]);
+                let s2 = exec(st, 20, cancel).await.unwrap_or_default();
+                Ok(format!("{r}\n{s2}"))
+            }
+            #[cfg(windows)]
+            {
+                let verb = match act {
+                    "start" => "Start-Service",
+                    "stop" => "Stop-Service",
+                    _ => "Restart-Service",
+                };
+                let mut cmd = crate::proc::tcmd("powershell.exe");
+                cmd.args(["-NoProfile", "-NonInteractive", "-Command"]);
+                cmd.arg(format!("[Console]::OutputEncoding=[Text.Encoding]::UTF8; {verb} -Name '{n}' -ErrorAction Stop; Get-Service -Name '{n}' | Format-List Status, StartType, Name"));
+                exec(cmd, 60, cancel).await
+            }
         }
         _ => Err(format!("no existe la herramienta «{name}»")),
     }
 }
 
+#[cfg(not(windows))]
+pub fn ssh_path() -> Option<PathBuf> {
+    let path = crate::proc::host_var("PATH")?;
+    std::env::split_paths(&path)
+        .map(|d| d.join("ssh"))
+        .find(|p| p.is_file())
+}
+
+#[cfg(windows)]
 pub fn ssh_path() -> Option<PathBuf> {
     let sys = std::env::var_os("SystemRoot")
         .map(PathBuf::from)
@@ -1123,6 +1262,9 @@ async fn exec(
 ) -> Result<String, String> {
     #[cfg(windows)]
     cmd.creation_flags(0x0800_0000);
+    // Linux: grupo de procesos propio, para matar también lo que lance.
+    #[cfg(unix)]
+    cmd.process_group(0);
     cmd.stdin(std::process::Stdio::null())
         .stdout(std::process::Stdio::piped())
         .stderr(std::process::Stdio::piped())
@@ -1134,9 +1276,15 @@ async fn exec(
     tokio::pin!(wait);
     let kill = |pid: Option<u32>| {
         if let Some(p) = pid {
-            let _ = std::process::Command::new("taskkill")
+            #[cfg(windows)]
+            let _ = crate::proc::cmd("taskkill")
                 .args(["/PID", &p.to_string(), "/T", "/F"])
                 .output();
+            #[cfg(unix)]
+            // SAFETY: kill(2) a un grupo que creamos nosotros (pgid = pid del hijo).
+            unsafe {
+                libc::kill(-(p as i32), libc::SIGKILL);
+            }
         }
     };
     loop {
@@ -1196,10 +1344,7 @@ fn to_recycle_bin(p: &Path) -> Result<(), String> {
 
 #[cfg(not(windows))]
 fn to_recycle_bin(p: &Path) -> Result<(), String> {
-    Err(format!(
-        "la Papelera solo está implementada en Windows ({})",
-        p.display()
-    ))
+    crate::trash::trash(p).map(|_| ())
 }
 
 #[cfg(test)]

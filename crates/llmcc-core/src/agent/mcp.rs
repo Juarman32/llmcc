@@ -204,8 +204,7 @@ impl Client {
             .stdout(Stdio::piped())
             .stderr(Stdio::null())
             .kill_on_drop(true);
-        let mut child = cmd
-            .spawn()
+        let mut child = crate::proc::spawn_tied(cmd)
             .map_err(|e| format!("no se pudo arrancar el servidor MCP «{}»: {e}", cfg.name))?;
         #[cfg(windows)]
         let job = child
@@ -412,9 +411,9 @@ async fn write(stdin: &mut ChildStdin, v: &Value) -> Result<(), String> {
 fn command(cfg: &ServerConfig) -> tokio::process::Command {
     let direct = cfg.command.to_lowercase().ends_with(".exe") || !cfg!(windows);
     let mut cmd = if direct {
-        tokio::process::Command::new(&cfg.command)
+        crate::proc::tcmd(&cfg.command)
     } else {
-        let mut c = tokio::process::Command::new("cmd.exe");
+        let mut c = crate::proc::tcmd("cmd.exe");
         c.arg("/d").arg("/c").arg(&cfg.command);
         c
     };
@@ -511,7 +510,7 @@ mod tests {
     #[tokio::test]
     async fn python_test_server() {
         let script = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../tools/mcp-prueba.py");
-        if std::process::Command::new("python")
+        if crate::proc::cmd("python")
             .arg("--version")
             .output()
             .is_err()

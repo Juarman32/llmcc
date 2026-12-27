@@ -2172,7 +2172,7 @@ pub mod sys {
     }
 
     fn powercfg(args: &[&str]) -> Result<String, String> {
-        let out = std::process::Command::new("powercfg")
+        let out = crate::proc::cmd("powercfg")
             .args(args)
             .creation_flags(CREATE_NO_WINDOW)
             .output()
@@ -2249,7 +2249,7 @@ pub mod sys {
     pub fn launch(exe: &Path, args: &[String], cwd: Option<&Path>) -> Result<u32, String> {
         const DETACHED_PROCESS: u32 = 0x0000_0008;
         const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
-        let mut c = std::process::Command::new(exe);
+        let mut c = crate::proc::cmd(exe);
         c.args(args)
             .creation_flags(DETACHED_PROCESS | CREATE_NEW_PROCESS_GROUP)
             .stdin(std::process::Stdio::null())
@@ -2919,7 +2919,7 @@ mod tests {
     #[cfg(windows)]
     #[test]
     fn deep_priority_and_affinity_on_own_child() {
-        let mut child = std::process::Command::new("ping")
+        let mut child = crate::proc::cmd("ping")
             .args(["-n", "30", "127.0.0.1"])
             .stdout(std::process::Stdio::null())
             .spawn()

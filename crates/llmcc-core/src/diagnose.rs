@@ -945,7 +945,7 @@ pub fn parse_devices(out: &str) -> Vec<(String, String, Option<u64>, Option<u64>
 }
 
 fn run_capture(bin: &Path, args: &[&str]) -> Option<String> {
-    let mut c = std::process::Command::new(bin);
+    let mut c = crate::proc::cmd(bin);
     crate::engine::lib_dir_env(&mut c);
     c.args(args)
         .stdin(std::process::Stdio::null())

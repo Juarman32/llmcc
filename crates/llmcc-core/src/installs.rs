@@ -11,7 +11,6 @@ use std::process::Stdio;
 use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
-use tokio::process::Command;
 
 use crate::download::{self, DownloadError, Progress};
 use crate::hardware::Backend;
@@ -95,7 +94,7 @@ pub async fn read_version(bin: &Path) -> Option<String> {
 
 /// Versión y, si Windows no puede arrancarlo, por qué.
 pub async fn check_version(bin: &Path) -> (Option<String>, Option<String>) {
-    let mut c = Command::new(bin);
+    let mut c = crate::proc::tcmd(bin);
     crate::engine::lib_dir_env(c.as_std_mut());
     c.arg("--version").stdin(Stdio::null()).kill_on_drop(true);
     #[cfg(windows)]

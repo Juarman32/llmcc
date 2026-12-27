@@ -36,6 +36,19 @@ pub struct Stamp {
     pub second: u16,
 }
 
+/// Segundos que la hora local va por delante de UTC en ese instante.
+#[cfg(unix)]
+#[allow(deprecated)] // libc::time_t en musl
+pub fn utc_offset(secs: i64) -> i64 {
+    let t = secs as libc::time_t;
+    // SAFETY: localtime_r solo escribe en `tm`, que es nuestra.
+    let mut tm: libc::tm = unsafe { std::mem::zeroed() };
+    if unsafe { libc::localtime_r(&t, &mut tm) }.is_null() {
+        return 0;
+    }
+    tm.tm_gmtoff as i64
+}
+
 impl Stamp {
     pub fn now() -> Self {
         #[cfg(windows)]
@@ -50,7 +63,13 @@ impl Stamp {
                 second: t.wSecond,
             }
         }
-        #[cfg(not(windows))]
+        #[cfg(unix)]
+        {
+            // Hora local: desplazamiento de la zona horaria (y del horario de verano).
+            let now = crate::store::now();
+            Self::utc(now + utc_offset(now))
+        }
+        #[cfg(not(any(windows, unix)))]
         {
             Self::utc(crate::store::now())
         }

@@ -222,7 +222,11 @@ pub fn all_process_gpu_memory() -> std::collections::HashMap<u32, ProcessGpuMemo
     {
         windows::all_process_gpu_memory().unwrap_or_default()
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
+    {
+        linux::all_process_gpu_memory(None)
+    }
+    #[cfg(not(any(windows, target_os = "linux")))]
     {
         Default::default()
     }
@@ -249,7 +253,12 @@ pub fn process_gpu_memory(pid: u32) -> Option<ProcessGpuMemory> {
     {
         windows::process_gpu_memory(pid)
     }
-    #[cfg(not(windows))]
+    #[cfg(target_os = "linux")]
+    {
+        // Sin datos (driver sin fdinfo, otro usuario): None, no 0.
+        linux::all_process_gpu_memory(Some(pid)).remove(&pid)
+    }
+    #[cfg(not(any(windows, target_os = "linux")))]
     {
         let _ = pid;
         None

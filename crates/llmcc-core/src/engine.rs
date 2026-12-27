@@ -416,7 +416,7 @@ async fn run_server_info(bin: &Path, arg: &'static str) -> Result<String, Engine
     if !bin.exists() {
         return Err(EngineError::BinaryNotFound(bin.to_path_buf()));
     }
-    let mut c = Command::new(bin);
+    let mut c = crate::proc::tcmd(bin);
     c.arg(arg).stdin(Stdio::null()).kill_on_drop(true);
     hide_console(&mut c);
     match tokio::time::timeout(Duration::from_secs(15), c.output()).await {
@@ -502,9 +502,17 @@ pub struct MeasuredMemory {
     pub offloaded_layers: Option<(u32, u32)>,
 }
 
+/// Buffers que están en RAM: `CPU*`, `*_Host` y los tipos extra de CPU de
+/// llama.cpp (`AMX` en Xeon/Core con AMX, `KleidiAI` en ARM, `BLAS`).
 pub fn is_host_buffer(name: &str) -> bool {
     let n = name.to_ascii_uppercase();
-    n.starts_with("CPU") || n.ends_with("_HOST") || n.contains("_HOST ")
+    n.starts_with("CPU")
+        || n.ends_with("_HOST")
+        || n.contains("_HOST ")
+        || n == "AMX"
+        || n.starts_with("AMX_")
+        || n.contains("KLEIDIAI")
+        || n == "BLAS"
 }
 
 impl MeasuredMemory {
@@ -650,7 +658,7 @@ pub fn lib_dir_env(c: &mut std::process::Command) {
         .filter(|d| !d.as_os_str().is_empty())
     {
         let mut v = std::ffi::OsString::from(dir);
-        if let Some(old) = std::env::var_os("LD_LIBRARY_PATH").filter(|o| !o.is_empty()) {
+        if let Some(old) = crate::proc::host_var("LD_LIBRARY_PATH").filter(|o| !o.is_empty()) {
             v.push(":");
             v.push(old);
         }
@@ -704,7 +712,7 @@ impl Engine {
             return Err(EngineError::PortInUse(cfg.port));
         }
 
-        let mut cmd = Command::new(&cfg.server_bin);
+        let mut cmd = crate::proc::tcmd(&cfg.server_bin);
         lib_dir_env(cmd.as_std_mut());
         cmd.args(cfg.args())
             .envs(cfg.env.iter().map(|(k, v)| (k, v)))
@@ -713,7 +721,7 @@ impl Engine {
             .stderr(Stdio::piped())
             .kill_on_drop(true);
         hide_console(&mut cmd);
-        let mut child = cmd.spawn().map_err(EngineError::Spawn)?;
+        let mut child = crate::proc::spawn_tied(cmd).map_err(EngineError::Spawn)?;
         let pid = child.id();
 
         #[cfg(windows)]
@@ -1070,6 +1078,8 @@ srv  log_server_r: request: GET /health 127.0.0.1 503";
         assert_eq!(vk.kv, mib(96.0) + mib(7.5) + mib(0.61));
         assert_eq!(vk.model, mib(1040.82));
         assert!(is_host_buffer("Vulkan_Host") && is_host_buffer("CPU_REPACK"));
+        // Memoria de CPU aunque no empiece por CPU (sin GPU salía como VRAM).
+        assert!(is_host_buffer("AMX") && is_host_buffer("CPU_KLEIDIAI") && is_host_buffer("BLAS"));
         assert!(!is_host_buffer("Vulkan0"));
         assert_eq!(m.by_buffer.len(), 4); // la tabla de proyección no cuenta
         let s = m.split();

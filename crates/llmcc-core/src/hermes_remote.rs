@@ -12,7 +12,7 @@
 //!   copia allí para «Deshacer».
 
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 
 use base64::Engine as _;
 use serde::{Deserialize, Serialize};
@@ -171,7 +171,7 @@ pub fn ensure_key() -> Result<String> {
         .map(|s| s.trim().to_string())
         .filter(|s| valid_host(s))
         .unwrap_or_else(|| "server".into());
-    let out = Command::new("ssh-keygen")
+    let out = crate::proc::cmd("ssh-keygen")
         .args(["-q", "-t", "ed25519", "-N", "", "-C"])
         .arg(format!("llmcc@{host}"))
         .arg("-f")
@@ -240,7 +240,7 @@ pub fn scan(host: &str, port: u16) -> Result<Vec<HostKey>> {
             "«{host}» no es un nombre de equipo válido"
         )));
     }
-    let out = Command::new("ssh-keyscan")
+    let out = crate::proc::cmd("ssh-keyscan")
         .args(["-T", "6", "-t", "ed25519", "-p"])
         .arg(port.to_string())
         .arg(host)
@@ -292,7 +292,7 @@ fn ssh(c: &Config, args: &[&str], stdin: Option<&str>) -> Result<String> {
         ));
     }
     let kh = known_hosts();
-    let mut cmd = Command::new("ssh");
+    let mut cmd = crate::proc::cmd("ssh");
     cmd.arg("-F").arg("none");
     for o in [
         "BatchMode=yes",

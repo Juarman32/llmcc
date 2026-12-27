@@ -23,6 +23,7 @@ pub mod params;
 pub mod paths;
 pub mod portable;
 pub mod preflight;
+pub mod proc;
 pub mod recommend;
 pub mod router;
 pub mod rules;
@@ -31,6 +32,7 @@ pub mod services;
 pub mod store;
 pub mod strata;
 pub mod tasks;
+pub mod trash;
 pub mod tweaks;
 
 pub use estimate::{Assessment, Assumptions, Budget, Estimate, EstimateParams, GpuLayers, Verdict};

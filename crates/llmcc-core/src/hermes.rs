@@ -330,11 +330,11 @@ pub fn check_engine(st: &State, model: &Path, prep: &mut Prepared) {
 /// `None`: no se pudo decidir (motor ausente, tiempo agotado…).
 fn probe_engine(engine: &Path, model: &Path) -> Option<std::result::Result<(), String>> {
     use std::io::{BufRead, BufReader};
-    use std::process::{Command, Stdio};
+    use std::process::Stdio;
     if !engine.is_file() || !model.is_file() {
         return None;
     }
-    let mut cmd = Command::new(engine);
+    let mut cmd = crate::proc::cmd(engine);
     cmd.arg("-m")
         .arg(model)
         .args([
