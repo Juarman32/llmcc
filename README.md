@@ -40,6 +40,7 @@ it and tells you whether it fits, with how much context, how many layers go to t
 Then it launches it, watches it and, if something goes wrong, explains what happened.
 
 - **Windows**: desktop app (installer or portable).
+- **Linux desktop**: the same app as on Windows, as an AppImage or `.deb` (x86_64 and ARM64), no browser needed.
 - **Linux**: **LLMCC Server**, the same interface in the browser, as a service (Proxmox, TrueNAS,
   a VM, a mini PC…). Designed to be used over Tailscale or on your local network.
 - A **CLI** for all of the above, and an **HTTP API** on the server.
@@ -57,6 +58,7 @@ GitHub when you search for models or download llama.cpp).
 - [What's new](#whats-new)
 - [Downloads](#downloads)
 - [Windows: install and first run](#windows-install-and-first-run)
+- [Linux desktop app: install and first run](#linux-desktop-app-install-and-first-run)
 - [LLMCC Server (Linux)](#llmcc-server-linux)
 - [CLI](#cli)
 - [Server HTTP API](#server-http-api)
@@ -123,6 +125,23 @@ The **Simple / Advanced** switch at the top right of the Simulator opens every o
 
 ## What's new
 
+### 0.2.0 — 2026-12-27
+
+**New**
+- **Linux desktop app** (AppImage and `.deb`, x86_64 and ARM64): the same interface as on Windows, in its own window, without a browser.
+  - Measures the VRAM of each engine (fdinfo for AMD and Intel, `nvidia-smi` for NVIDIA).
+  - The Hermes router can start at login and keeps running after you close LLMCC.
+  - The chat assistant uses bash, with rules for Linux: no `sudo`, system folders and keys protected, and it asks before anything that leaves the allowed folder or sends files to another machine.
+  - Deleting sends files to the trash, never permanently.
+  - If your desktop has no tray (GNOME without the AppIndicator extension), the X closes LLMCC instead of hiding it.
+- Focus and Strata are Windows-only, so they don't appear on Linux.
+
+**Fixes**
+- On Linux, a llama-server started by LLMCC no longer stays running if LLMCC is killed.
+- Without a GPU, CPU buffers (AMX, KleidiAI, BLAS) are no longer counted as VRAM.
+- Log times on Linux are now local time instead of UTC.
+- "No generation yet" in Engine is now translated.
+
 ### 0.1.1 — 2026-12-22
 
 **New**
@@ -143,6 +162,7 @@ The **Simple / Advanced** switch at the top right of the Simulator opens every o
 
 ### Known issues
 
+- On Linux, Focus and Strata are not available.
 - The executable is not signed, so SmartScreen may warn the first time.
 - The CLI and the guides in `docs/` are in Spanish only.
 - On LLMCC Server, the Hermes router does not create an access key on its own. If it listens on the network, keep it inside your LAN or tailnet.
@@ -153,8 +173,11 @@ From [**Releases**](https://github.com/Juarman32/llmcc/releases/latest):
 
 | File | What it is |
 |---|---|
-| `LLMCC_0.1.1_x64-setup.exe` | Installer for Windows 10/11 (x64), in English, Spanish or Chinese. |
-| `LLMCC-0.1.1-windows-portable.zip` | `LLMCC.exe` without installing + `llmcc-cli.exe` (CLI). |
+| `LLMCC_0.2.0_x64-setup.exe` | Installer for Windows 10/11 (x64), in English, Spanish or Chinese. |
+| `LLMCC-0.2.0-windows-portable.zip` | `LLMCC.exe` without installing + `llmcc-cli.exe` (CLI). |
+| `LLMCC-0.2.0-linux-x86_64.AppImage` | Desktop app for Linux x86_64: download, make it executable and run it. |
+| `LLMCC-0.2.0-linux-aarch64.AppImage` | Desktop app for Linux ARM64. |
+| `llmcc_0.2.0_linux_x86_64.deb` / `…_aarch64.deb` | The same app as a package for Debian, Ubuntu, Mint… |
 | `llmcc-server-linux-x86_64.tar.gz` | LLMCC Server for Linux x86_64 (Intel/AMD). |
 | `llmcc-server-linux-aarch64.tar.gz` | LLMCC Server for Linux ARM64 (Raspberry Pi 5, Ampere…). |
 | `SHA256SUMS.txt` | SHA-256 checksums of everything above. |
@@ -166,7 +189,7 @@ your GPU from *Engine → llama.cpp versions*.
 
 ### Installer
 
-1. Download and run `LLMCC_0.1.1_x64-setup.exe`. It installs for your user (no administrator needed)
+1. Download and run `LLMCC_0.2.0_x64-setup.exe`. It installs for your user (no administrator needed)
    and asks which language to use.
 2. The installer asks for:
    - the **Start menu folder** (or tick "Do not create shortcuts" if you don't want it in Start);
@@ -181,7 +204,7 @@ It needs **WebView2**, which Windows 10 and 11 already include (the installer do
 
 ### Portable
 
-Unzip `LLMCC-0.1.1-windows-portable.zip` anywhere (a USB drive works too) and open `LLMCC.exe`.
+Unzip `LLMCC-0.2.0-windows-portable.zip` anywhere (a USB drive works too) and open `LLMCC.exe`.
 It shares data with the installed version if both are on the same PC.
 
 ### First run
@@ -196,6 +219,40 @@ It shares data with the installed version if both are on the same PC.
 
 The interface follows your system language (Spanish, Chinese, otherwise English); change it in
 **Settings → Language**.
+
+## Linux desktop app: install and first run
+
+The same app as on Windows, in its own window. It runs on Ubuntu 22.04+, Debian 12+, Fedora 38+ and
+other distributions from 2022 on, with X11 or Wayland.
+
+### AppImage
+
+```bash
+chmod +x LLMCC-0.2.0-linux-x86_64.AppImage
+./LLMCC-0.2.0-linux-x86_64.AppImage
+```
+
+It needs FUSE 2: `sudo apt install libfuse2t64` on Ubuntu 24.04, `libfuse2` on 22.04. Without FUSE, add
+`--appimage-extract-and-run`.
+
+### .deb package
+
+```bash
+sudo apt install ./llmcc_0.2.0_linux_x86_64.deb
+```
+
+LLMCC appears in the applications menu. Uninstall it with `sudo apt remove llmcc`.
+
+### First run and differences from Windows
+
+The steps are the same as on Windows ([First run](#first-run)). *Engine → llama.cpp versions*
+downloads the official Linux build (Vulkan, CPU or CUDA).
+
+- **Tray:** KDE, Cinnamon, XFCE and MATE show the LLMCC icon by the clock. On GNOME, install the
+  *AppIndicator and KStatusNotifierItem Support* extension. Without a tray, the X closes LLMCC
+  (*Settings* explains it).
+- **Router at login:** an entry in `~/.config/autostart`, with the path of the AppImage.
+- **Not available on Linux:** Focus and Strata (they use Windows functions).
 
 ## LLMCC Server (Linux)
 
@@ -275,7 +332,7 @@ curl -fsSL https://raw.githubusercontent.com/Juarman32/llmcc/main/server/install
 ```
 
 Configuration lives in `/etc/llmcc/llmcc.env` (port, Hermes router address, `HF_TOKEN`…).
-Installer variables: `LLMCC_PORT` (8484), `LLMCC_VERSION` (`v0.1.1`; defaults to the latest),
+Installer variables: `LLMCC_PORT` (8484), `LLMCC_VERSION` (`v0.2.0`; defaults to the latest),
 `LLMCC_NO_GPU_PKGS=1`, and `LLMCC_USER` + `LLMCC_PASSWORD` to create the account without the web
 (unattended installs).
 
@@ -366,6 +423,10 @@ configuration, always with a backup, a diff beforehand and Undo:
 | Hugging Face token | Credential Manager (`LLMCC`) | `/etc/llmcc/llmcc.env` (`HF_TOKEN`) |
 | Web account | — | `/var/lib/llmcc/server.json` (salted hash) |
 
+On the **Linux desktop app**, everything goes in `~/.local/share/LLMCC` (database, models, llama.cpp
+versions and logs). The Hugging Face token is saved in `~/.local/share/LLMCC/hf-token`, which only
+your user can read, or taken from `HF_TOKEN`.
+
 `LLMCC_HOME` changes the data folder. LLMCC never modifies llama.cpp installations you already have:
 it only detects and uses them.
 
@@ -378,6 +439,10 @@ Requirements: stable Rust, Node.js 20+ and, on Windows, the Visual Studio C++ bu
 cd app && npm install
 npm run tauri dev                 # development
 npm run tauri build               # release + installer in target/release/bundle/nsis/
+
+# Desktop app (Linux). Ubuntu/Debian: sudo apt install libwebkit2gtk-4.1-dev \
+#   libayatana-appindicator3-dev librsvg2-dev libxdo-dev patchelf
+npm run tauri build -- --bundles appimage,deb   # target/release/bundle/{appimage,deb}/
 
 # CLI
 cargo build --release -p llmcc    # target/release/llmcc(.exe)

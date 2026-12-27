@@ -39,6 +39,7 @@
 然后它会启动模型、持续监控；如果出了问题，还会解释发生了什么。
 
 - **Windows**：桌面应用（安装版或便携版）。
+- **Linux 桌面版**：与 Windows 相同的应用，AppImage 或 `.deb`（x86_64 和 ARM64），无需浏览器。
 - **Linux**：**LLMCC Server**，在浏览器中使用同样的界面，作为服务运行（Proxmox、TrueNAS、虚拟机、迷你主机……）。
   适合通过 Tailscale 或在局域网内使用。
 - 以上所有功能都有 **命令行（CLI）**，服务器还提供 **HTTP API**。
@@ -55,6 +56,7 @@
 - [更新内容](#更新内容)
 - [下载](#下载)
 - [Windows：安装与首次使用](#windows安装与首次使用)
+- [Linux 桌面版：安装与首次使用](#linux-桌面版安装与首次使用)
 - [LLMCC Server（Linux）](#llmcc-serverlinux)
 - [命令行](#命令行)
 - [服务器 HTTP API](#服务器-http-api)
@@ -121,6 +123,23 @@
 
 ## 更新内容
 
+### 0.2.0 — 2026-12-27
+
+**新增**
+- **Linux 桌面应用**（AppImage 和 `.deb`，x86_64 和 ARM64）：与 Windows 相同的界面，独立窗口，无需浏览器。
+  - 测量每个引擎的显存（AMD 和 Intel 用 fdinfo，NVIDIA 用 `nvidia-smi`）。
+  - Hermes 路由可以在登录时启动，关闭 LLMCC 后继续运行。
+  - 聊天助手使用 bash，并有针对 Linux 的规则：不用 `sudo`，保护系统文件夹和密钥；任何离开允许文件夹或把文件发送到其他电脑的操作都会先询问。
+  - 删除会把文件移到回收站，从不永久删除。
+  - 如果桌面没有托盘（GNOME 未装 AppIndicator 扩展），点 X 会关闭 LLMCC，而不是隐藏。
+- Focus 和 Strata 仅适用于 Windows，因此在 Linux 上不显示。
+
+**修复**
+- 在 Linux 上，如果 LLMCC 被强制结束，它启动的 llama-server 不会再继续运行。
+- 没有 GPU 时，CPU 缓冲区（AMX、KleidiAI、BLAS）不再计入显存。
+- Linux 上日志时间改为本地时间，而不是 UTC。
+- 引擎页面的“尚无生成”已翻译。
+
 ### 0.1.1 — 2026-12-22
 
 **新增**
@@ -141,6 +160,7 @@
 
 ### 已知问题
 
+- Linux 上没有 Focus 和 Strata。
 - 可执行文件没有签名，Windows SmartScreen 第一次运行时可能会提示。
 - 命令行和 `docs/` 中的指南只有西班牙文。
 - 在 LLMCC Server 上，Hermes 路由不会自动创建访问密钥。如果它在网络上监听，请只在局域网或 tailnet 内使用。
@@ -151,8 +171,11 @@
 
 | 文件 | 说明 |
 |---|---|
-| `LLMCC_0.1.1_x64-setup.exe` | Windows 10/11（x64）安装程序，支持中文、英文和西班牙文。 |
-| `LLMCC-0.1.1-windows-portable.zip` | 免安装的 `LLMCC.exe` + `llmcc-cli.exe`（命令行）。 |
+| `LLMCC_0.2.0_x64-setup.exe` | Windows 10/11（x64）安装程序，支持中文、英文和西班牙文。 |
+| `LLMCC-0.2.0-windows-portable.zip` | 免安装的 `LLMCC.exe` + `llmcc-cli.exe`（命令行）。 |
+| `LLMCC-0.2.0-linux-x86_64.AppImage` | 适用于 Linux x86_64 的桌面应用：下载、设为可执行后运行。 |
+| `LLMCC-0.2.0-linux-aarch64.AppImage` | 适用于 Linux ARM64 的桌面应用。 |
+| `llmcc_0.2.0_linux_x86_64.deb` / `…_aarch64.deb` | 同一个应用的 Debian、Ubuntu、Mint…… 软件包。 |
 | `llmcc-server-linux-x86_64.tar.gz` | 适用于 Linux x86_64（Intel/AMD）的 LLMCC Server。 |
 | `llmcc-server-linux-aarch64.tar.gz` | 适用于 Linux ARM64（树莓派 5、Ampere……）的 LLMCC Server。 |
 | `SHA256SUMS.txt` | 以上所有文件的 SHA-256 校验和。 |
@@ -163,7 +186,7 @@
 
 ### 安装程序
 
-1. 下载并运行 `LLMCC_0.1.1_x64-setup.exe`。它为当前用户安装（不需要管理员权限），并会询问使用哪种语言。
+1. 下载并运行 `LLMCC_0.2.0_x64-setup.exe`。它为当前用户安装（不需要管理员权限），并会询问使用哪种语言。
 2. 安装程序会询问：
    - **开始菜单文件夹**（如果不想放到开始菜单，可勾选“不创建快捷方式”）；
    - 最后，**“创建桌面快捷方式”**（复选框）。
@@ -176,7 +199,7 @@
 
 ### 便携版
 
-把 `LLMCC-0.1.1-windows-portable.zip` 解压到任意位置（U 盘也可以），打开 `LLMCC.exe`。
+把 `LLMCC-0.2.0-windows-portable.zip` 解压到任意位置（U 盘也可以），打开 `LLMCC.exe`。
 如果在同一台电脑上，它与安装版共享数据。
 
 ### 首次使用
@@ -190,6 +213,35 @@
    （在 LLMCC Server 上，“打开聊天”会跳转到聊天页面）。
 
 界面默认跟随系统语言（中文、西班牙文，其他情况为英文）；可在 **设置 → 语言** 中更改。
+
+## Linux 桌面版：安装与首次使用
+
+与 Windows 相同的应用，独立窗口。可在 Ubuntu 22.04+、Debian 12+、Fedora 38+ 以及 2022 年以后的其他发行版上运行，支持 X11 和 Wayland。
+
+### AppImage
+
+```bash
+chmod +x LLMCC-0.2.0-linux-x86_64.AppImage
+./LLMCC-0.2.0-linux-x86_64.AppImage
+```
+
+需要 FUSE 2：Ubuntu 24.04 上 `sudo apt install libfuse2t64`，22.04 上 `libfuse2`。没有 FUSE 时，加上 `--appimage-extract-and-run`。
+
+### .deb 软件包
+
+```bash
+sudo apt install ./llmcc_0.2.0_linux_x86_64.deb
+```
+
+LLMCC 会出现在应用菜单中。用 `sudo apt remove llmcc` 卸载。
+
+### 首次使用及与 Windows 的区别
+
+步骤与 Windows 相同（[首次使用](#首次使用)）。*引擎 → llama.cpp 版本* 会下载官方的 Linux 版本（Vulkan、CPU 或 CUDA）。
+
+- **托盘：** KDE、Cinnamon、XFCE 和 MATE 会在时钟旁显示 LLMCC 图标。GNOME 需要安装 *AppIndicator and KStatusNotifierItem Support* 扩展。没有托盘时，点 X 会关闭 LLMCC（*设置* 中有说明）。
+- **登录时启动路由：** 在 `~/.config/autostart` 中添加一项，使用 AppImage 的路径。
+- **Linux 上不可用：** Focus 和 Strata（它们使用 Windows 功能）。
 
 ## LLMCC Server（Linux）
 
@@ -264,7 +316,7 @@ curl -fsSL https://raw.githubusercontent.com/Juarman32/llmcc/main/server/install
 ```
 
 配置文件在 `/etc/llmcc/llmcc.env`（端口、Hermes 路由地址、`HF_TOKEN`……）。
-安装程序变量：`LLMCC_PORT`（8484）、`LLMCC_VERSION`（`v0.1.1`；默认最新）、`LLMCC_NO_GPU_PKGS=1`，
+安装程序变量：`LLMCC_PORT`（8484）、`LLMCC_VERSION`（`v0.2.0`；默认最新）、`LLMCC_NO_GPU_PKGS=1`，
 以及 `LLMCC_USER` + `LLMCC_PASSWORD`（无需网页即可创建账户，用于无人值守安装）。
 
 ```
@@ -352,6 +404,8 @@ LLMCC 可以把模型配置到 **Hermes 路由** 和它的 **模型选择器** �
 | Hugging Face 令牌 | 凭据管理器（`LLMCC`） | `/etc/llmcc/llmcc.env`（`HF_TOKEN`） |
 | 网页账户 | — | `/var/lib/llmcc/server.json`（加盐哈希） |
 
+在 **Linux 桌面版** 上，所有内容都在 `~/.local/share/LLMCC`（数据库、模型、llama.cpp 版本和日志）。Hugging Face 令牌保存在 `~/.local/share/LLMCC/hf-token`，只有你的用户能读取，也可以用 `HF_TOKEN`。
+
 `LLMCC_HOME` 可以更改数据文件夹。LLMCC 不会修改你已有的 llama.cpp 安装：只会检测并使用它们。
 
 ## 从源码编译
@@ -363,6 +417,10 @@ LLMCC 可以把模型配置到 **Hermes 路由** 和它的 **模型选择器** �
 cd app && npm install
 npm run tauri dev                 # 开发
 npm run tauri build               # 发布版 + 安装程序，位于 target/release/bundle/nsis/
+
+# 桌面应用（Linux）。Ubuntu/Debian：sudo apt install libwebkit2gtk-4.1-dev \
+#   libayatana-appindicator3-dev librsvg2-dev libxdo-dev patchelf
+npm run tauri build -- --bundles appimage,deb   # target/release/bundle/{appimage,deb}/
 
 # 命令行
 cargo build --release -p llmcc    # target/release/llmcc(.exe)

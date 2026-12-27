@@ -40,6 +40,7 @@ cabe, con qué contexto, cuántas capas van a la GPU y por qué. Después lo lan
 algo falla, te explica qué ha pasado.
 
 - **Windows**: aplicación de escritorio (instalador o portable).
+- **Linux (escritorio)**: la misma app que en Windows, en AppImage o `.deb` (x86_64 y ARM64), sin navegador.
 - **Linux**: **LLMCC Server**, la misma interfaz en el navegador, como servicio (Proxmox, TrueNAS,
   una VM, un mini PC…). Pensado para usarse por Tailscale o en tu red local.
 - **CLI** para todo lo anterior y una **API HTTP** en el servidor.
@@ -56,6 +57,7 @@ GitHub cuando buscas modelos o descargas llama.cpp).
 - [Novedades](#novedades)
 - [Descargas](#descargas)
 - [Windows: instalar y primer uso](#windows-instalar-y-primer-uso)
+- [App de escritorio para Linux: instalar y primer uso](#app-de-escritorio-para-linux-instalar-y-primer-uso)
 - [LLMCC Server (Linux)](#llmcc-server-linux)
 - [CLI](#cli)
 - [API HTTP del servidor](#api-http-del-servidor)
@@ -120,6 +122,23 @@ El interruptor **Sencillo / Avanzado** de arriba a la derecha del Simulador abre
 
 ## Novedades
 
+### 0.2.0 — 27-12-2026
+
+**Nuevo**
+- **App de escritorio para Linux** (AppImage y `.deb`, x86_64 y ARM64): la misma interfaz que en Windows, en su propia ventana, sin navegador.
+  - Mide la VRAM de cada motor (fdinfo en AMD e Intel, `nvidia-smi` en NVIDIA).
+  - El router de Hermes puede arrancar al iniciar sesión y sigue funcionando al cerrar LLMCC.
+  - El asistente del chat usa bash, con reglas propias de Linux: sin `sudo`, carpetas del sistema y claves protegidas, y pregunta antes de cualquier cosa que salga de la carpeta permitida o envíe archivos a otro equipo.
+  - Borrar manda los archivos a la papelera, nunca para siempre.
+  - Si tu escritorio no tiene bandeja (GNOME sin la extensión AppIndicator), la X cierra LLMCC en vez de esconderlo.
+- Focus y Strata son solo de Windows, así que no aparecen en Linux.
+
+**Correcciones**
+- En Linux, un llama-server lanzado por LLMCC ya no se queda en marcha si LLMCC se cierra a la fuerza.
+- Sin GPU, los búferes de CPU (AMX, KleidiAI, BLAS) ya no cuentan como VRAM.
+- Las horas de los registros en Linux son la hora local, no UTC.
+- «Sin generación todavía», en Motor, ya está traducido.
+
 ### 0.1.1 — 22-12-2026
 
 **Nuevo**
@@ -140,6 +159,7 @@ El interruptor **Sencillo / Avanzado** de arriba a la derecha del Simulador abre
 
 ### Problemas conocidos
 
+- En Linux no están Focus ni Strata.
 - El ejecutable no está firmado, así que SmartScreen puede avisar la primera vez.
 - La CLI y las guías de `docs/` solo están en español.
 - En LLMCC Server, el router de Hermes no crea una clave de acceso por sí solo. Si escucha en la red, mantenlo dentro de tu red local o tailnet.
@@ -150,8 +170,11 @@ En [**Releases**](https://github.com/Juarman32/llmcc/releases/latest):
 
 | Archivo | Qué es |
 |---|---|
-| `LLMCC_0.1.1_x64-setup.exe` | Instalador para Windows 10/11 (x64). |
-| `LLMCC-0.1.1-windows-portable.zip` | `LLMCC.exe` sin instalar + `llmcc-cli.exe` (CLI). |
+| `LLMCC_0.2.0_x64-setup.exe` | Instalador para Windows 10/11 (x64). |
+| `LLMCC-0.2.0-windows-portable.zip` | `LLMCC.exe` sin instalar + `llmcc-cli.exe` (CLI). |
+| `LLMCC-0.2.0-linux-x86_64.AppImage` | App de escritorio para Linux x86_64: descárgala, hazla ejecutable y ábrela. |
+| `LLMCC-0.2.0-linux-aarch64.AppImage` | App de escritorio para Linux ARM64. |
+| `llmcc_0.2.0_linux_x86_64.deb` / `…_aarch64.deb` | La misma app como paquete para Debian, Ubuntu, Mint… |
 | `llmcc-server-linux-x86_64.tar.gz` | LLMCC Server para Linux x86_64 (Intel/AMD). |
 | `llmcc-server-linux-aarch64.tar.gz` | LLMCC Server para Linux ARM64 (Raspberry Pi 5, Ampere…). |
 | `SHA256SUMS.txt` | Sumas SHA-256 de todo lo anterior. |
@@ -163,7 +186,7 @@ desde *Motor → Versiones de llama.cpp*.
 
 ### Instalador
 
-1. Descarga y ejecuta `LLMCC_0.1.1_x64-setup.exe`. Se instala para tu usuario (no pide administrador).
+1. Descarga y ejecuta `LLMCC_0.2.0_x64-setup.exe`. Se instala para tu usuario (no pide administrador).
 2. El instalador pregunta:
    - la **carpeta del menú Inicio** (o marca «No crear accesos directos» si no lo quieres en Inicio);
    - al final, **«Crear acceso directo en el escritorio»** (casilla).
@@ -177,7 +200,7 @@ Necesita **WebView2**, que Windows 10 y 11 ya traen (el instalador lo descarga s
 
 ### Portable
 
-Descomprime `LLMCC-0.1.1-windows-portable.zip` donde quieras (también un USB) y abre `LLMCC.exe`.
+Descomprime `LLMCC-0.2.0-windows-portable.zip` donde quieras (también un USB) y abre `LLMCC.exe`.
 Comparte datos con la versión instalada si están en el mismo PC.
 
 ### Primer uso
@@ -189,6 +212,40 @@ Comparte datos con la versión instalada si están en el mismo PC.
 4. Abre el modelo en el **Simulador**, ajusta el contexto y pulsa **Iniciar modelo**.
 5. «Abrir chat» en **Motor** abre la interfaz web de llama-server, o usa la página **Chat**
    (en LLMCC Server, «Abrir chat» lleva a la página Chat).
+
+## App de escritorio para Linux: instalar y primer uso
+
+La misma app que en Windows, en su propia ventana. Funciona en Ubuntu 22.04+, Debian 12+, Fedora 38+
+y otras distribuciones de 2022 en adelante, con X11 o Wayland.
+
+### AppImage
+
+```bash
+chmod +x LLMCC-0.2.0-linux-x86_64.AppImage
+./LLMCC-0.2.0-linux-x86_64.AppImage
+```
+
+Necesita FUSE 2: `sudo apt install libfuse2t64` en Ubuntu 24.04, `libfuse2` en la 22.04. Sin FUSE,
+añade `--appimage-extract-and-run`.
+
+### Paquete .deb
+
+```bash
+sudo apt install ./llmcc_0.2.0_linux_x86_64.deb
+```
+
+LLMCC aparece en el menú de aplicaciones. Se desinstala con `sudo apt remove llmcc`.
+
+### Primer uso y diferencias con Windows
+
+Los pasos son los mismos que en Windows ([Primer uso](#primer-uso)). *Motor → Versiones de llama.cpp*
+descarga la compilación oficial para Linux (Vulkan, CPU o CUDA).
+
+- **Bandeja:** KDE, Cinnamon, XFCE y MATE muestran el icono de LLMCC junto al reloj. En GNOME, instala
+  la extensión *AppIndicator and KStatusNotifierItem Support*. Sin bandeja, la X cierra LLMCC
+  (*Configuración* lo explica).
+- **Router al iniciar sesión:** una entrada en `~/.config/autostart`, con la ruta del AppImage.
+- **No disponible en Linux:** Focus y Strata (usan funciones de Windows).
 
 ## LLMCC Server (Linux)
 
@@ -268,7 +325,7 @@ curl -fsSL https://raw.githubusercontent.com/Juarman32/llmcc/main/server/install
 ```
 
 Configuración en `/etc/llmcc/llmcc.env` (puerto, dirección del router de Hermes, `HF_TOKEN`…).
-Variables del instalador: `LLMCC_PORT` (8484), `LLMCC_VERSION` (`v0.1.1`; por defecto la última),
+Variables del instalador: `LLMCC_PORT` (8484), `LLMCC_VERSION` (`v0.2.0`; por defecto la última),
 `LLMCC_NO_GPU_PKGS=1`, y `LLMCC_USER` + `LLMCC_PASSWORD` para crear la cuenta sin pasar por la web
 (instalaciones desatendidas).
 
@@ -360,6 +417,10 @@ configuración verificada, siempre con copia, diff previo y Deshacer:
 | Token de Hugging Face | Administrador de credenciales (`LLMCC`) | `/etc/llmcc/llmcc.env` (`HF_TOKEN`) |
 | Cuenta de la web | — | `/var/lib/llmcc/server.json` (hash con sal) |
 
+En la **app de escritorio para Linux** todo va en `~/.local/share/LLMCC` (base de datos, modelos,
+versiones de llama.cpp y registros). El token de Hugging Face se guarda en
+`~/.local/share/LLMCC/hf-token`, que solo puede leer tu usuario, o se toma de `HF_TOKEN`.
+
 `LLMCC_HOME` cambia la carpeta de datos. LLMCC no modifica las instalaciones de llama.cpp que ya
 tengas: solo las detecta y las usa.
 
@@ -372,6 +433,10 @@ Requisitos: Rust estable, Node.js 20+ y, en Windows, las herramientas de C++ de 
 cd app && npm install
 npm run tauri dev                 # desarrollo
 npm run tauri build               # release + instalador en target/release/bundle/nsis/
+
+# App de escritorio (Linux). Ubuntu/Debian: sudo apt install libwebkit2gtk-4.1-dev \
+#   libayatana-appindicator3-dev librsvg2-dev libxdo-dev patchelf
+npm run tauri build -- --bundles appimage,deb   # target/release/bundle/{appimage,deb}/
 
 # CLI
 cargo build --release -p llmcc    # target/release/llmcc(.exe)
