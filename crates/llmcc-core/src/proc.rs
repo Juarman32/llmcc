@@ -245,11 +245,9 @@ fn compute_fixes(appdir: &Path, vars: &[(String, OsString)]) -> Vec<(String, Opt
             out.push((k.clone(), None));
         }
     }
-    // El tema que fija el arranque del AppImage (gancho GTK de linuxdeploy):
-    // GTK_THEME = APPIMAGE_GTK_THEME. Si coinciden, no lo puso el usuario.
-    if let (Some(t), Some(a)) = (get("GTK_THEME"), get("APPIMAGE_GTK_THEME"))
-        && t == a
-    {
+    // El gancho GTK del AppImage (linuxdeploy) pisa siempre GTK_THEME: dentro
+    // de un AppImage nunca es el del usuario, así que a los hijos no les llega.
+    if get("GTK_THEME").is_some() {
         out.push(("GTK_THEME".into(), None));
     }
     for k in ["APPDIR", "APPIMAGE", "ARGV0", "OWD", "APPIMAGE_GTK_THEME"] {
@@ -296,8 +294,8 @@ mod tests {
         assert_eq!(get("GDK_PIXBUF_MODULE_FILE"), Some(None));
         assert_eq!(get("GIO_MODULE_DIR"), Some(None));
         assert_eq!(get("APPIMAGE"), Some(None));
+        assert_eq!(get("GTK_THEME"), Some(None));
         // Lo que no viene del AppImage no se toca.
-        assert_eq!(get("GTK_THEME"), None);
         assert_eq!(get("HOME"), None);
         // Un prefijo parecido no cuenta como dentro.
         let f = compute_fixes(
@@ -305,7 +303,6 @@ mod tests {
             &vars(&[("PATH", "/tmp/.mount_LLMCCxyz/bin:/usr/bin")]),
         );
         assert!(f.is_empty());
-        // El tema que pone el arranque del AppImage se quita; el del usuario no.
         let f = compute_fixes(
             Path::new("/tmp/.mount_LLMCCx"),
             &vars(&[

@@ -8,10 +8,7 @@
     "longDescription": "Simulate, launch and tune local LLMs (llama.cpp): see whether a GGUF model fits in your RAM and VRAM before loading it, run it, measure it and keep a library of models.",
     "linux": {
       "appimage": { "bundleMediaFramework": false },
-      "deb": {
-        "section": "utils",
-        "depends": ["libayatana-appindicator3-1"]
-      }
+      "deb": { "section": "utils" }
     }
   }
 }

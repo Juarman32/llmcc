@@ -4,7 +4,7 @@ import App from "./App.svelte";
 import { applyTheme, loadTheme } from "./lib/theme";
 import { IS_WEB } from "./lib/edition";
 import { startI18n, tr } from "./i18n";
-import { loadPlatform } from "./lib/platform";
+import { loadPlatform, platform } from "./lib/platform";
 import "./app.css";
 
 applyTheme(loadTheme());
@@ -13,6 +13,7 @@ const target = document.getElementById("app")!;
 
 async function start() {
   await Promise.all([startI18n().catch((e) => console.error("i18n", e)), loadPlatform()]);
+  if (!IS_WEB) document.documentElement.classList.add(`os-${platform.os}`);
   if (!IS_WEB) {
     const { invoke } = await import("@tauri-apps/api/core");
     invoke("tray_labels", { open: tr("Abrir LLMCC"), quit: tr("Salir") }).catch(() => {});

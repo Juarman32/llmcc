@@ -2315,5 +2315,8 @@
  "puede enviar archivos o datos a otro equipo": "may send files or data to another computer",
  "Strata solo está disponible en Windows": "Strata is only available on Windows",
  "usa una variable cuya ruta no se conoce": "uses a variable whose path is unknown",
- "xargs ejecuta un programa que no se ve en el comando": "xargs runs a program not visible in the command"
+ "xargs ejecuta un programa que no se ve en el comando": "xargs runs a program not visible in the command",
+ "¿Cerrar LLMCC y parar el modelo?": "Close LLMCC and stop the model?",
+ "Hay un modelo en marcha. Al cerrar LLMCC se para el motor que ha lanzado (el router de Hermes sigue funcionando).": "A model is running. Closing LLMCC stops the engine it started (the Hermes router keeps running).",
+ "Cerrar y parar": "Close and stop"
 }

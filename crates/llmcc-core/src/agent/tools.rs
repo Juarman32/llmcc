@@ -1504,7 +1504,14 @@ mod tests {
         assert!(o.contains("[código 3"), "{o}");
 
         // Tiempo agotado: muere también lo que lanzó (el nieto `sleep`).
-        let alive = |pid: &str| Path::new("/proc").join(pid.trim()).exists();
+        // Un zombi (estado Z) ya está muerto: en un contenedor queda así hasta
+        // que el PID 1 lo recoge.
+        let alive = |pid: &str| {
+            std::fs::read_to_string(Path::new("/proc").join(pid.trim()).join("stat"))
+                .ok()
+                .and_then(|st| st.rsplit_once(')').map(|(_, r)| r.trim_start().to_string()))
+                .is_some_and(|r| !r.starts_with('Z') && !r.starts_with('X'))
+        };
         let t0 = std::time::Instant::now();
         let t = run(
             "run_command",

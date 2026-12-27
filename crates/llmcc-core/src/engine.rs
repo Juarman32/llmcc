@@ -616,6 +616,10 @@ pub struct EngineSnapshot {
     pub base_url: String,
     pub command_line: String,
     pub measured: MeasuredMemory,
+    /// `measured` sumado en RAM y VRAM con `is_host_buffer` (la interfaz no
+    /// repite la regla).
+    #[serde(default)]
+    pub measured_split: crate::estimate::Split,
     pub props: Option<serde_json::Value>,
 }
 
@@ -876,12 +880,14 @@ impl Engine {
     }
 
     pub fn snapshot(&self) -> EngineSnapshot {
+        let measured = self.measured();
         EngineSnapshot {
             state: self.state(),
             pid: self.pid,
             base_url: self.base_url(),
             command_line: self.cfg.command_line(),
-            measured: self.measured(),
+            measured_split: measured.split(),
+            measured,
             props: self.shared.props.lock().unwrap().clone(),
         }
     }

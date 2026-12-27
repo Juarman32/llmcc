@@ -1589,7 +1589,7 @@ async fn track_run(
             (Some(s), Some((t, p))) => {
                 let n = monitor::decoded_since(s, p);
                 let dt = now.duration_since(*t).as_secs_f64();
-                (n > 0 && dt > 0.0).then(|| n as f64 / dt)
+                (n > 0 && dt > 0.0).then_some(n as f64 / dt)
             }
             _ => None,
         };

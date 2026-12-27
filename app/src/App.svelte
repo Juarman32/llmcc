@@ -8,7 +8,8 @@
   import HermesDialog from "./lib/HermesDialog.svelte";
   import type { Component } from "svelte";
   import { IS_WEB } from "./lib/edition";
-  import { isWindowsDesktop } from "./lib/platform";
+  import { isWindowsDesktop, platform } from "./lib/platform";
+  import { winDrag, nativeDrag } from "./lib/windrag";
   import { invoke } from "@tauri-apps/api/core";
   import { getCloseAction, setCloseAction } from "./lib/closeAction";
 
@@ -93,13 +94,16 @@
     const offClose = IS_WEB ? null : getCurrentWindow().onCloseRequested((ev) => {
       ev.preventDefault();
       const a = getCloseAction();
-      if (a === "ask") askClose = true;
+      // Sin bandeja la X cierra del todo: con un modelo en marcha, se confirma.
+      if (!platform.tray && app.running) askQuitRunning = true;
+      else if (a === "ask") askClose = true;
       else doClose(a);
     });
     return () => { off.then((f) => f()); offClose?.then((f) => f()); };
   });
 
   let askClose = $state(false);
+  let askQuitRunning = $state(false);
   function doClose(a: "tray" | "quit") {
     if (a === "tray") getCurrentWindow().hide().catch((e) => app.fail(e));
     else invoke("app_quit").catch(() => getCurrentWindow().destroy());
@@ -167,7 +171,7 @@
   <!-- Barra de título propia: la ventana no lleva marco de Windows, así que el
        color del tema llega hasta arriba sin salto. Se arrastra desde aquí. -->
   {#if !IS_WEB}
-  <div class="titlebar" data-tauri-drag-region>
+  <div class="titlebar" data-tauri-drag-region={nativeDrag() ? "" : undefined} use:winDrag>
     <div class="winbtns">
       <button aria-label="Minimizar" title="Minimizar" onclick={() => getCurrentWindow().minimize()}>
         <svg width="10" height="10" viewBox="0 0 10 10"><path d="M0 5.5h10" stroke="currentColor" /></svg>
@@ -182,7 +186,7 @@
   </div>
   {/if}
   <aside class="sidebar">
-    <div class="drag-top" data-tauri-drag-region></div>
+    <div class="drag-top" data-tauri-drag-region={nativeDrag() ? "" : undefined} use:winDrag></div>
     <div class="brand">
       <span class="logo" aria-hidden="true">
         <svg viewBox="140 220 760 560" width="30" height="24">
@@ -335,6 +339,18 @@
         <button class="btn primary" onclick={restoreStale} disabled={restoring}><Icon name="refresh" size={14} /> {restoring ? "Restaurando…" : "Restaurar ahora"}</button>
         <button class="btn" onclick={() => { stale = null; app.page = "focus"; }}>Ver en Focus</button>
         <button class="btn ghost" onclick={() => (stale = null)}>Más tarde</button>
+      </div>
+    </div>
+  {/if}
+
+  {#if askQuitRunning}
+    <div class="modal-back" role="presentation"></div>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="qr-title">
+      <h2 id="qr-title">¿Cerrar LLMCC y parar el modelo?</h2>
+      <p class="muted">Hay un modelo en marcha. Al cerrar LLMCC se para el motor que ha lanzado (el router de Hermes sigue funcionando).</p>
+      <div class="modal-actions">
+        <button class="btn primary" onclick={() => { askQuitRunning = false; doClose("quit"); }}>Cerrar y parar</button>
+        <button class="btn ghost" onclick={() => (askQuitRunning = false)}>Cancelar</button>
       </div>
     </div>
   {/if}

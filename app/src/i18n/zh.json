@@ -2315,5 +2315,8 @@
  "puede enviar archivos o datos a otro equipo": "可能会把文件或数据发送到另一台电脑",
  "Strata solo está disponible en Windows": "Strata 仅在 Windows 上可用",
  "usa una variable cuya ruta no se conoce": "使用了路径未知的变量",
- "xargs ejecuta un programa que no se ve en el comando": "xargs 会运行命令中看不到的程序"
+ "xargs ejecuta un programa que no se ve en el comando": "xargs 会运行命令中看不到的程序",
+ "¿Cerrar LLMCC y parar el modelo?": "关闭 LLMCC 并停止模型？",
+ "Hay un modelo en marcha. Al cerrar LLMCC se para el motor que ha lanzado (el router de Hermes sigue funcionando).": "有模型正在运行。关闭 LLMCC 会停止它启动的引擎（Hermes 路由会继续运行）。",
+ "Cerrar y parar": "关闭并停止"
 }

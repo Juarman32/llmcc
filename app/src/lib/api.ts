@@ -138,6 +138,8 @@ export type EngineState =
 export interface EngineSnapshot {
   state: EngineState; pid: number | null; base_url: string; command_line: string;
   measured: { by_buffer: Record<string, Record<string, number>>; offloaded_layers: [number, number] | null };
+  /** `measured` en RAM y VRAM según el backend (`engine::is_host_buffer`). */
+  measured_split: Split;
   props: unknown;
 }
 
@@ -460,13 +462,7 @@ export const GIB = 1024 ** 3;
 export const gib = (b: number | null | undefined) => (b == null ? "—" : `${(b / GIB).toFixed(1)} GiB`);
 
 export function measuredSplit(s: EngineSnapshot): Split {
-  const out = { ram: 0, vram: 0 };
-  for (const [dev, b] of Object.entries(s.measured.by_buffer)) {
-    const total = Object.values(b).reduce((a, x) => a + x, 0);
-    const host = /^CPU/i.test(dev) || /_HOST$/i.test(dev);
-    if (host) out.ram += total; else out.vram += total;
-  }
-  return out;
+  return s.measured_split ?? { ram: 0, vram: 0 };
 }
 
 export const verdictText: Record<Verdict, string> = {
