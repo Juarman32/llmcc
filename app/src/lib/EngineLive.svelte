@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isWindowsDesktop } from "./platform";
   // Memoria y velocidad del llama-server en marcha, prueba de velocidad y
   // benchmarks guardados del modelo.
   import { onDestroy, onMount } from "svelte";
@@ -67,7 +68,11 @@
         <span class="muted small">pico {bytes(mon.peak_vram)} VRAM · {bytes(mon.peak_ram)} RAM</span>
       </div>
       <LiveChart {t} series={memSeries} fmt={gibFmt} empty="Esperando la primera muestra…" />
-      <p class="hint small">RAM física (working set) y VRAM dedicada que Windows asigna a llama-server, cada 2 s.</p>
+      {#if isWindowsDesktop()}
+        <p class="hint small">RAM física (working set) y VRAM dedicada que Windows asigna a llama-server, cada 2 s.</p>
+      {:else}
+        <p class="hint small">RAM física (residente) y VRAM de llama-server según el driver (fdinfo o nvidia-smi), cada 2 s.</p>
+      {/if}
     </article>
 
     <article class="card">

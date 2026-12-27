@@ -33,7 +33,7 @@ function isHuman(t) {
 }
 
 // --- Svelte ---------------------------------------------------------------
-const ATTRS = new Set(["title", "placeholder", "aria-label", "alt", "label", "hint", "text", "confirmLabel", "subtitle", "description"]);
+const ATTRS = new Set(["title", "placeholder", "aria-label", "alt", "label", "hint", "text", "confirmLabel", "subtitle", "description", "empty"]);
 function svelteFile(file) {
   const src = fs.readFileSync(file, "utf8");
   const ast = parse(src, { modern: true });

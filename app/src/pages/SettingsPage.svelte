@@ -3,6 +3,7 @@
   import { onMount } from "svelte";
   import { app } from "../lib/state.svelte";
   import { IS_WEB } from "../lib/edition";
+  import { platform } from "../lib/platform";
   import { getCloseAction, setCloseAction, type CloseAction } from "../lib/closeAction";
   import Icon from "../lib/Icon.svelte";
   import { LANGS, savedLang, setLang } from "../i18n";
@@ -58,7 +59,13 @@
 </header>
 
 <div class="grid">
-  {#if !IS_WEB}
+  {#if !IS_WEB && !platform.tray}
+    <section class="card">
+      <div class="card-title"><Icon name="pc" size={15} /> Al cerrar la ventana (X)</div>
+      <p class="small">La X cierra LLMCC y para el motor que haya lanzado.</p>
+      <p class="small muted">Este escritorio no muestra iconos en la bandeja del sistema{platform.desktop ? ` (${platform.desktop})` : ""}, así que LLMCC no se queda oculto en ella. En GNOME, la extensión «AppIndicator and KStatusNotifierItem Support» la añade; tras instalarla, vuelve a abrir LLMCC.</p>
+    </section>
+  {:else if !IS_WEB}
     <section class="card">
       <div class="card-title"><Icon name="pc" size={15} /> Al cerrar la ventana (X)</div>
       <div class="opts" role="radiogroup" aria-label="Al cerrar la ventana">

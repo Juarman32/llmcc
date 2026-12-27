@@ -13,6 +13,7 @@
   import HermesSimCard from "../lib/HermesSimCard.svelte";
   import StrataSimCard from "../lib/StrataSimCard.svelte";
   import { IS_WEB } from "../lib/edition";
+  import { isWindowsDesktop } from "../lib/platform";
   import RulesPanel from "../lib/RulesPanel.svelte";
   let tool = $state<"tasks" | "import" | "export" | null>(null);
   import { api, type Scenario, type ScenarioSet } from "../lib/api";
@@ -265,7 +266,7 @@
           <label class="switch"><input type="checkbox" bind:checked={app.mmap} /> Cargar con mmap</label>
           <p class="muted small">
             {app.mmap
-              ? "Windows mantiene el archivo en RAM aunque los pesos estén en la GPU."
+              ? (isWindowsDesktop() ? "Windows mantiene el archivo en RAM aunque los pesos estén en la GPU." : "El sistema mantiene el archivo en la caché de RAM aunque los pesos estén en la GPU.")
               : "Sin mmap (--load-mode none): la parte en GPU no ocupa RAM. En las pruebas cargó igual o más rápido."}
           </p>
         </div>
@@ -330,7 +331,7 @@
         </section>
 
         <HermesSimCard />
-        {#if !IS_WEB}<StrataSimCard />{/if}
+        {#if isWindowsDesktop()}<StrataSimCard />{/if}
 
         <WhyPanel />
 
@@ -392,7 +393,7 @@
   <footer class="actionbar">
     <label class="field server"><span>llama-server</span>
       <div class="inline">
-        <input class="input grow" placeholder="Ruta de llama-server.exe" bind:value={app.serverPath} />
+        <input class="input grow" placeholder={isWindowsDesktop() ? "Ruta de llama-server.exe" : "Ruta de llama-server"} bind:value={app.serverPath} />
         <button class="btn icon" onclick={() => app.pickServer()} aria-label="Elegir llama-server" title="Elegir…"><Icon name="folder" /></button>
         <button class="btn icon" onclick={() => app.scanServers()} disabled={app.scanningServers} aria-label="Buscar llama-server en todo el PC" title="Buscar en todo el PC"><Icon name={app.scanningServers ? "refresh" : "search"} /></button>
       </div>

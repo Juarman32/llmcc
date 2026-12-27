@@ -8,6 +8,7 @@
   import HermesDialog from "./lib/HermesDialog.svelte";
   import type { Component } from "svelte";
   import { IS_WEB } from "./lib/edition";
+  import { isWindowsDesktop } from "./lib/platform";
   import { invoke } from "@tauri-apps/api/core";
   import { getCloseAction, setCloseAction } from "./lib/closeAction";
 
@@ -46,8 +47,8 @@
     { id: "diag", label: "Diagnóstico", icon: "alert" },
     { id: "settings", label: "Configuración", icon: "gear" },
   ];
-  // LLMCC Server (Linux): sin Focus ni Strata (son de Windows).
-  const nav = IS_WEB ? allNav.filter((n) => n.id !== "focus" && n.id !== "strata") : allNav;
+  // Focus y Strata son de Windows: fuera (LLMCC Server y escritorio de Linux).
+  const nav = isWindowsDesktop() ? allNav : allNav.filter((n) => n.id !== "focus" && n.id !== "strata");
   if (IS_WEB) {
     document.title = "LLMCC Server";
     window.addEventListener("llmcc-notice", (e) => (app.notice = (e as CustomEvent<string>).detail));
@@ -58,7 +59,7 @@
   // Si LLMCC se cerró o cayó con Focus activo, ofrecer deshacerlo al arrancar.
   let stale = $state<FocusSession | null>(null);
   let restoring = $state(false);
-  if (!IS_WEB) api.focusStale().then((s) => { if (s && s.origin === "app") stale = s; }).catch(() => {});
+  if (isWindowsDesktop()) api.focusStale().then((s) => { if (s && s.origin === "app") stale = s; }).catch(() => {});
   async function restoreStale() {
     restoring = true;
     try {
@@ -280,9 +281,13 @@
     <div class="modal" role="dialog" aria-modal="true" aria-labelledby="fp-title">
       <h2 id="fp-title"><Icon name="alert" /> Este modelo necesita liberar RAM</h2>
       <p class="muted">{app.sim.assessment.summary}</p>
-      <p class="small">Puedes cerrar aplicaciones con Focus, elegir otra configuración que quepa o iniciarlo igualmente (Windows tirará del archivo de paginación y irá lento).</p>
+      {#if isWindowsDesktop()}
+        <p class="small">Puedes cerrar aplicaciones con Focus, elegir otra configuración que quepa o iniciarlo igualmente (Windows tirará del archivo de paginación y irá lento).</p>
+      {:else}
+        <p class="small">Puedes cerrar aplicaciones, elegir otra configuración que quepa o iniciarlo igualmente (el sistema tirará de la memoria de intercambio y irá lento).</p>
+      {/if}
       <div class="modal-actions">
-        <button class="btn primary" onclick={() => { app.focusPrompt = false; app.page = "focus"; }}><Icon name="focus" size={15} /> Abrir Focus</button>
+        {#if isWindowsDesktop()}<button class="btn primary" onclick={() => { app.focusPrompt = false; app.page = "focus"; }}><Icon name="focus" size={15} /> Abrir Focus</button>{/if}
         <button class="btn" onclick={() => app.showAlternatives()}><Icon name="sim" size={15} /> Ver alternativas</button>
         <button class="btn" onclick={() => app.start(true)}><Icon name="play" size={13} /> Iniciar igualmente</button>
         <button class="btn ghost" onclick={() => (app.focusPrompt = false)}>Cancelar</button>

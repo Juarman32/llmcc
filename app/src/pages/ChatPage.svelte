@@ -2,6 +2,7 @@
   // Chat agéntico: conversaciones con historial, streaming, herramientas por
   // grupos, confirmación de cada acción que cambia algo y auditoría.
   import { onDestroy, onMount, tick, untrack } from "svelte";
+  import { isWindowsDesktop } from "../lib/platform";
   import { listen, type UnlistenFn } from "@tauri-apps/api/event";
   import { open } from "@tauri-apps/plugin-dialog";
   import { app } from "../lib/state.svelte";
@@ -28,7 +29,7 @@
   const groupInfo: { id: ToolGroup; label: string; hint: string }[] = [
     { id: "files", label: "Archivos", hint: "listar, leer, buscar, crear, modificar, mover, borrar (a la Papelera)" },
     { id: "web", label: "Web", hint: "buscar, leer páginas, descargar" },
-    { id: "terminal", label: "Terminal", hint: "PowerShell o cmd con tiempo límite" },
+    { id: "terminal", label: "Terminal", hint: isWindowsDesktop() ? "PowerShell o cmd con tiempo límite" : "bash o sh con tiempo límite, sin sudo" },
     { id: "network", label: "Red", hint: "ping, puertos, DNS, peticiones HTTP" },
     { id: "ssh", label: "SSH", hint: "comandos en otros equipos con tus claves" },
     { id: "services", label: "Servicios", hint: "listar, arrancar y parar (administrador)" },

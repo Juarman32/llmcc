@@ -32,7 +32,7 @@
   const toolTokens = $derived(parts.filter((p) => p.kind === "tools").reduce((a, p) => a + p.tokens, 0));
   const maxPart = $derived(Math.max(1, ...parts.map((p) => p.tokens)));
   const shown = $derived(showAll ? parts : parts.filter((p) => p.kind === "system").concat(parts.filter((p) => p.kind === "tools").slice(0, 5)));
-  const engineName = $derived(info?.engine ? info.engine.replace(/[\\/]llama-server\.exe$/i, "").split(/[\\/]/).pop() : null);
+  const engineName = $derived(info?.engine ? info.engine.replace(/[\\/]llama-server(\.exe)?$/i, "").split(/[\\/]/).pop() : null);
   const bad = $derived(!!info?.engine_explained || info?.entries.some((e) => e.last_error));
   const k = (n: number) => (n / 1000).toFixed(1) + "K";
   const day = (iso: string) => (iso ? new Date(iso).toLocaleDateString(locale) : "");

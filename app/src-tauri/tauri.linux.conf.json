@@ -1,0 +1,17 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "bundle": {
+    "targets": ["appimage", "deb"],
+    "icon": ["icons/32x32.png", "icons/64x64.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.png"],
+    "category": "Utility",
+    "shortDescription": "Local LLM Control Center",
+    "longDescription": "Simulate, launch and tune local LLMs (llama.cpp): see whether a GGUF model fits in your RAM and VRAM before loading it, run it, measure it and keep a library of models.",
+    "linux": {
+      "appimage": { "bundleMediaFramework": false },
+      "deb": {
+        "section": "utils",
+        "depends": ["libayatana-appindicator3-1"]
+      }
+    }
+  }
+}

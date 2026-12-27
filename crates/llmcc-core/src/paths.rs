@@ -7,7 +7,7 @@
 //!
 //! `LLMCC_HOME` sustituye ambas (pruebas y instalaciones portables).
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 fn home_override() -> Option<PathBuf> {
     std::env::var_os("LLMCC_HOME").map(PathBuf::from)
@@ -50,6 +50,18 @@ pub fn default_model_dirs() -> Vec<PathBuf> {
         if let Some(b) = directories::BaseDirs::new() {
             c.push(b.home_dir().join(".lmstudio").join("models"));
             c.push(b.cache_dir().join("llama.cpp"));
+            if cfg!(unix) {
+                // Habituales en Linux.
+                c.push(b.home_dir().join("models"));
+                c.push(b.home_dir().join("Models"));
+                c.push(b.home_dir().join("llama.cpp").join("models"));
+                c.push(b.data_dir().join("llama.cpp"));
+                c.push(b.cache_dir().join("lm-studio").join("models"));
+            }
+        }
+        if cfg!(unix) {
+            c.push(PathBuf::from("/opt/models"));
+            c.push(PathBuf::from("/srv/models"));
         }
         if let Some(d) = std::env::var_os("LLAMA_CACHE") {
             c.push(PathBuf::from(d));
@@ -97,12 +109,104 @@ fn skip_dir(name: &str) -> bool {
         )
 }
 
+/// Linux: carpetas del sistema virtuales o enormes y montajes de red, de
+/// contenedores o de snaps, que nunca se recorren.
+fn skip_path(p: &Path) -> bool {
+    if !cfg!(target_os = "linux") {
+        return false;
+    }
+    const FIXED: &[&str] = &[
+        "/proc",
+        "/sys",
+        "/dev",
+        "/run",
+        "/snap",
+        "/boot",
+        "/lost+found",
+        "/var/lib/docker",
+        "/var/lib/containers",
+        "/var/lib/lxcfs",
+        "/var/lib/flatpak",
+        "/var/lib/snapd",
+        "/var/cache",
+        "/var/log",
+        "/usr/share",
+        "/usr/include",
+        "/usr/src",
+    ];
+    FIXED.iter().any(|f| p == Path::new(f)) || skipped_mounts().iter().any(|m| m == p)
+}
+
+/// Puntos de montaje que no se recorren (red, contenedores, imágenes de solo
+/// lectura y sistemas de archivos virtuales), leídos de /proc/mounts.
+fn skipped_mounts() -> &'static [PathBuf] {
+    static M: std::sync::OnceLock<Vec<PathBuf>> = std::sync::OnceLock::new();
+    M.get_or_init(|| {
+        std::fs::read_to_string("/proc/mounts")
+            .map(|t| parse_skipped_mounts(&t))
+            .unwrap_or_default()
+    })
+}
+
+fn parse_skipped_mounts(text: &str) -> Vec<PathBuf> {
+    text.lines()
+        .filter_map(|l| {
+            let mut it = l.split_whitespace();
+            let _dev = it.next()?;
+            let mnt = it.next()?.replace("\\040", " ");
+            let fs = it.next()?;
+            let skip = matches!(
+                fs,
+                "nfs"
+                    | "nfs4"
+                    | "cifs"
+                    | "smb3"
+                    | "smbfs"
+                    | "9p"
+                    | "afs"
+                    | "ceph"
+                    | "glusterfs"
+                    | "overlay"
+                    | "squashfs"
+                    | "proc"
+                    | "sysfs"
+                    | "tmpfs"
+                    | "devtmpfs"
+                    | "devpts"
+                    | "cgroup"
+                    | "cgroup2"
+                    | "securityfs"
+                    | "debugfs"
+                    | "tracefs"
+                    | "pstore"
+                    | "bpf"
+                    | "autofs"
+                    | "mqueue"
+                    | "hugetlbfs"
+                    | "fusectl"
+                    | "configfs"
+                    | "binfmt_misc"
+                    | "efivarfs"
+                    | "nsfs"
+                    | "ramfs"
+                    | "iso9660"
+                    | "udf"
+            ) || fs.starts_with("fuse.") && fs != "fuse.mergerfs";
+            (skip && mnt != "/").then(|| PathBuf::from(mnt))
+        })
+        .collect()
+}
+
 /// Raíces donde buscar: cada disco fijo (C:\, D:\…) o `/` y la carpeta personal.
 pub fn search_roots() -> Vec<PathBuf> {
     let mut v: Vec<PathBuf> = Vec::new();
     if let Ok(disks) = sysinfo::Disks::new_with_refreshed_list() {
         for d in disks.iter() {
-            if d.is_removable() {
+            if d.is_removable() || skip_path(d.mount_point()) {
+                continue;
+            }
+            // Un disco montado dentro de otro ya se recorre desde el de arriba.
+            if cfg!(unix) && v.iter().any(|r| d.mount_point().starts_with(r)) {
                 continue;
             }
             let m = d.mount_point().to_path_buf();
@@ -148,7 +252,7 @@ pub fn find_files(
                         let Ok(ft) = e.file_type() else { continue };
                         let name = e.file_name().to_string_lossy().to_string();
                         if ft.is_dir() {
-                            if depth < max_depth && !skip_dir(&name) {
+                            if depth < max_depth && !skip_dir(&name) && !skip_path(&e.path()) {
                                 stack.push((e.path(), depth + 1));
                             }
                         } else if ft.is_file() && want.contains(&name.to_ascii_lowercase()) {
@@ -168,6 +272,23 @@ pub fn find_files(
 #[cfg(test)]
 mod find_tests {
     use super::*;
+
+    #[test]
+    fn linux_mounts_to_skip() {
+        let m = parse_skipped_mounts(
+            "/dev/nvme0n1p2 / ext4 rw 0 0\nproc /proc proc rw 0 0\nnas:/vol /mnt/nas nfs4 rw 0 0\n//srv/x /mnt/mis\\040cosas cifs rw 0 0\n/dev/sdb1 /mnt/modelos ext4 rw 0 0\noverlay /var/lib/docker/overlay2/x/merged overlay rw 0 0\nsshfs#u@h: /home/u/remoto fuse.sshfs rw 0 0\n",
+        );
+        assert_eq!(
+            m,
+            vec![
+                PathBuf::from("/proc"),
+                PathBuf::from("/mnt/nas"),
+                PathBuf::from("/mnt/mis cosas"),
+                PathBuf::from("/var/lib/docker/overlay2/x/merged"),
+                PathBuf::from("/home/u/remoto"),
+            ]
+        );
+    }
 
     #[test]
     fn finds_nested_and_skips_system_dirs() {

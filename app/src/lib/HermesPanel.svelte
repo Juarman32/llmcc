@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isWindowsDesktop } from "./platform";
   // Router y modelos en Hermes (dentro del bloque Hermes del Simulador): router,
   // carpeta, modelos que publica (los de LLMCC se pueden quitar) y cambios
   // hechos (con Deshacer).
@@ -26,7 +27,7 @@
   const st = $derived(info?.state ?? null);
   const fileName = (p: string) => p.split(/[\\/]/).pop() ?? p;
   const managed = $derived(st?.models.filter((m) => m.managed) ?? []);
-  const engineName = $derived(st?.engine ? fileName(st.engine.replace(/[\\/]llama-server\.exe$/i, "")) : "?");
+  const engineName = $derived(st?.engine ? fileName(st.engine.replace(/[\\/]llama-server(\.exe)?$/i, "")) : "?");
   const others = $derived(st?.models.filter((m) => !m.managed) ?? []);
 
   async function askRemove(id: string) {
@@ -116,7 +117,7 @@
         {#if IS_WEB}
           <span class="small muted">Arranca con el servicio</span>
         {:else}
-          <label class="switch small"><input type="checkbox" checked={rs.autostart} onchange={(e) => setAuto(e.currentTarget.checked)} /> Arrancar con Windows</label>
+          <label class="switch small"><input type="checkbox" checked={rs.autostart} onchange={(e) => setAuto(e.currentTarget.checked)} /> {isWindowsDesktop() ? "Arrancar con Windows" : "Arrancar al iniciar sesión"}</label>
         {/if}
         {#if app.serverPath && st.engine && app.serverPath.toLowerCase() !== st.engine.toLowerCase()}
           <button class="btn sm ghost" onclick={useEngine} title="El router usa {st.engine}">Usar el llama-server elegido en LLMCC</button>
@@ -124,7 +125,7 @@
       </div>
     {/if}
     <p class="small muted">
-      Router <code>{st.paths.router_config}</code> (puerto {st.router_port}) · motor <code>{st.engine ? fileName(st.engine.replace(/[\\/]llama-server\.exe$/i, "")) : "?"}</code>
+      Router <code>{st.paths.router_config}</code> (puerto {st.router_port}) · motor <code>{st.engine ? fileName(st.engine.replace(/[\\/]llama-server(\.exe)?$/i, "")) : "?"}</code>
       · Hermes ocupa <strong>{(st.overhead.tokens / 1000).toFixed(1)}K tokens</strong> por sesión en prompt y tools
       ({st.overhead.source === "measured" ? `medido en ${st.overhead.samples.length} sesiones` : "estimado"}).
       Usa «Enviar a Hermes» en el Simulador o en la Biblioteca para añadir uno.

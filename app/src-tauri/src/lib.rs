@@ -800,6 +800,9 @@ async fn strata_open_chat(app: tauri::AppHandle, url: String) -> CmdResult<()> {
 /// Abre el Strata Monitor original (TUI) en una consola aparte.
 #[tauri::command]
 async fn strata_open_monitor(url: String) -> CmdResult<()> {
+    if !cfg!(windows) {
+        return Err("Strata solo está disponible en Windows".into());
+    }
     let root = strata_root()?;
     if !url.starts_with("http://127.0.0.1:") && !url.starts_with("http://localhost:") {
         return Err("solo para servidores locales".into());
@@ -4254,6 +4257,73 @@ fn app_quit(app: tauri::AppHandle) {
     app.exit(0);
 }
 
+/// El icono de la bandeja existe y se ve (en Linux, si el escritorio la tiene).
+#[cfg(not(llmcc_server))]
+static TRAY_OK: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+#[cfg(not(llmcc_server))]
+#[derive(Serialize)]
+struct PlatformInfo {
+    /// "windows", "linux" o "macos".
+    os: &'static str,
+    /// Se puede dejar la ventana oculta en la bandeja y volver desde el icono.
+    tray: bool,
+    /// Linux: se ejecuta como AppImage.
+    appimage: bool,
+    /// Linux: escritorio (`XDG_CURRENT_DESKTOP`), p. ej. «GNOME» o «KDE».
+    desktop: Option<String>,
+}
+
+#[cfg(not(llmcc_server))]
+#[tauri::command]
+fn platform() -> PlatformInfo {
+    PlatformInfo {
+        os: std::env::consts::OS,
+        tray: TRAY_OK.load(std::sync::atomic::Ordering::Relaxed),
+        appimage: cfg!(target_os = "linux") && std::env::var_os("APPIMAGE").is_some(),
+        desktop: std::env::var("XDG_CURRENT_DESKTOP")
+            .ok()
+            .filter(|d| !d.is_empty()),
+    }
+}
+
+/// Linux: ¿hay dónde mostrar el icono? Con un `StatusNotifierWatcher` en el
+/// bus de sesión (KDE, Cinnamon, XFCE, MATE, GNOME con la extensión
+/// AppIndicator…) sí. Sin él, solo los escritorios con bandeja XEmbed; GNOME
+/// y los compositores Wayland puros no la tienen.
+#[cfg(all(not(llmcc_server), target_os = "linux"))]
+fn linux_tray_visible() -> bool {
+    let watcher = llmcc_core::proc::cmd("gdbus")
+        .args([
+            "call",
+            "--session",
+            "--dest",
+            "org.freedesktop.DBus",
+            "--object-path",
+            "/org/freedesktop/DBus",
+            "--method",
+            "org.freedesktop.DBus.NameHasOwner",
+            "org.kde.StatusNotifierWatcher",
+        ])
+        .output()
+        .ok()
+        .filter(|o| o.status.success())
+        .map(|o| String::from_utf8_lossy(&o.stdout).contains("true"));
+    match watcher {
+        Some(true) => true,
+        Some(false) => {
+            let d = std::env::var("XDG_CURRENT_DESKTOP")
+                .unwrap_or_default()
+                .to_ascii_lowercase();
+            let wayland = std::env::var_os("WAYLAND_DISPLAY").is_some();
+            // XEmbed: XFCE, MATE, LXDE/LXQt, Budgie… en X11.
+            !wayland && !d.contains("gnome") && !d.contains("ubuntu") && !d.is_empty()
+        }
+        // Sin gdbus no se puede confirmar: mejor cerrar que dejarla oculta.
+        None => false,
+    }
+}
+
 /// Textos del menú de la bandeja en el idioma de la interfaz.
 #[cfg(not(llmcc_server))]
 #[tauri::command]
@@ -4323,8 +4393,21 @@ pub fn run() {
         }))
         .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
-            if let Err(e) = tray(app) {
-                applog::write("app", &format!("sin icono en la bandeja: {e}"));
+            match tray(app) {
+                Ok(()) => {
+                    #[cfg(target_os = "linux")]
+                    let visible = linux_tray_visible();
+                    #[cfg(not(target_os = "linux"))]
+                    let visible = true;
+                    if !visible {
+                        applog::write(
+                            "app",
+                            "el escritorio no muestra iconos de bandeja: la X cierra LLMCC",
+                        );
+                    }
+                    TRAY_OK.store(visible, std::sync::atomic::Ordering::Relaxed);
+                }
+                Err(e) => applog::write("app", &format!("sin icono en la bandeja: {e}")),
             }
             applog::prune();
             applog::write(
@@ -4350,6 +4433,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             app_quit,
             tray_labels,
+            platform,
             chat_list,
             chat_create,
             chat_update,

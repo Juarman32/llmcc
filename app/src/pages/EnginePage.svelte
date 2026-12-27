@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isWindowsDesktop } from "../lib/platform";
   import { tick } from "svelte";
   import { app, dotClass, stateLabel } from "../lib/state.svelte";
   import { api } from "../lib/api";
@@ -41,7 +42,7 @@
       t.push({ title: "Medido", hint: "Buffers que anota llama.cpp en su log", ram: meas.ram, vram: meas.vram, ref: noOverhead.vram, refLabel: "frente al estimado" });
     }
     if (app.procVram != null) {
-      t.push({ title: "VRAM real del proceso", hint: "Lo que Windows asigna a llama-server, con el contexto del driver", vram: app.procVram, ref: est.total.vram, refLabel: `frente a ${bytes(est.total.vram)} estimados en total` });
+      t.push({ title: "VRAM real del proceso", hint: isWindowsDesktop() ? "Lo que Windows asigna a llama-server, con el contexto del driver" : "Lo que el driver asigna a llama-server", vram: app.procVram, ref: est.total.vram, refLabel: `frente a ${bytes(est.total.vram)} estimados en total` });
     }
     return t;
   });

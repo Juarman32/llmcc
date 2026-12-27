@@ -430,10 +430,16 @@ pub fn estimate_with_layers(
     // Windows la mantiene en el working set del proceso.
     if p.mmap && weights.vram > 0 {
         overhead.ram += weights.vram;
-        notes.push(format!(
-            "Con mmap, Windows mantiene en RAM una copia de los pesos que ya están en la GPU (~{:.1} GiB).              Sin mmap (--load-mode none) se libera y la carga es igual o más rápida.",
-            weights.vram as f64 / (1u64 << 30) as f64
-        ));
+        let g = weights.vram as f64 / (1u64 << 30) as f64;
+        notes.push(if cfg!(windows) {
+            format!(
+                "Con mmap, Windows mantiene en RAM una copia de los pesos que ya están en la GPU (~{g:.1} GiB).              Sin mmap (--load-mode none) se libera y la carga es igual o más rápida."
+            )
+        } else {
+            format!(
+                "Con mmap, el sistema mantiene en la caché de RAM una copia de los pesos que ya están en la GPU (~{g:.1} GiB). Sin mmap (--load-mode none) se libera y la carga es igual o más rápida."
+            )
+        });
     }
 
     let total = Split {
@@ -522,29 +528,53 @@ pub fn assess(
         let s = suggested.unwrap_or(0);
         (
             Verdict::VramOverflow,
-            format!(
-                "La parte de GPU ({:.1} GiB) no cabe en la VRAM libre; Windows la desbordaría a \
-                 memoria compartida y sería muy lento. Con -ngl {s} cabría.",
-                gib(vram_need as i64)
-            ),
+            if cfg!(windows) {
+                format!(
+                    "La parte de GPU ({:.1} GiB) no cabe en la VRAM libre; Windows la desbordaría a \
+                     memoria compartida y sería muy lento. Con -ngl {s} cabría.",
+                    gib(vram_need as i64)
+                )
+            } else {
+                format!(
+                    "La parte de GPU ({:.1} GiB) no cabe en la VRAM libre: la carga fallaría o el driver \
+                     la desbordaría a la RAM y sería muy lento. Con -ngl {s} cabría.",
+                    gib(vram_need as i64)
+                )
+            },
         )
     } else if ram_need + a.os_floor > b.ram_total {
         (
             Verdict::NotRecommended,
-            format!(
-                "Necesita {:.1} GiB de RAM; con {:.1} GiB en total no queda sitio para Windows. \
-                 Prueba una cuantización menor, menos contexto o más capas en GPU.",
-                gib(ram_need as i64),
-                gib(b.ram_total as i64)
-            ),
+            if cfg!(windows) {
+                format!(
+                    "Necesita {:.1} GiB de RAM; con {:.1} GiB en total no queda sitio para Windows. \
+                     Prueba una cuantización menor, menos contexto o más capas en GPU.",
+                    gib(ram_need as i64),
+                    gib(b.ram_total as i64)
+                )
+            } else {
+                format!(
+                    "Necesita {:.1} GiB de RAM; con {:.1} GiB en total no queda sitio para el sistema. \
+                     Prueba una cuantización menor, menos contexto o más capas en GPU.",
+                    gib(ram_need as i64),
+                    gib(b.ram_total as i64)
+                )
+            },
         )
     } else if ram_left < 0 {
         (
             Verdict::NeedsFocus,
-            format!(
-                "Faltan {:.1} GiB de RAM libre. Cabe si cierras aplicaciones (Focus Mode).",
-                gib(-ram_left)
-            ),
+            if cfg!(windows) {
+                format!(
+                    "Faltan {:.1} GiB de RAM libre. Cabe si cierras aplicaciones (Focus Mode).",
+                    gib(-ram_left)
+                )
+            } else {
+                format!(
+                    "Faltan {:.1} GiB de RAM libre. Cabe si cierras aplicaciones.",
+                    gib(-ram_left)
+                )
+            },
         )
     } else if ram_left < a.ram_margin as i64
         || vram_left.is_some_and(|v| vram_need > 0 && v < a.vram_margin as i64)

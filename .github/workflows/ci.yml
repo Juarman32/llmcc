@@ -26,3 +26,41 @@ jobs:
         working-directory: app
       - run: npm run tauri build -- --no-bundle
         working-directory: app
+  app-linux:
+    # Las releases se compilan en 22.04: el AppImage funciona en sistemas con
+    # una glibc igual o más nueva.
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dependencias de Tauri
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libayatana-appindicator3-dev librsvg2-dev libxdo-dev patchelf xvfb
+      - uses: dtolnay/rust-toolchain@stable
+        with: { components: clippy }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci
+        working-directory: app
+      - run: npm run check
+        working-directory: app
+      - run: npm run build
+        working-directory: app
+      - run: cargo clippy -p llmcc-app --all-targets -- -D warnings
+      - run: npm run tauri build -- --bundles appimage,deb
+        working-directory: app
+      - name: Arranca bajo Xvfb
+        run: |
+          app=$(ls target/release/bundle/appimage/*.AppImage | head -1)
+          chmod +x "$app"
+          export APPIMAGE_EXTRACT_AND_RUN=1 XDG_CONFIG_HOME="$RUNNER_TEMP/cfg" XDG_DATA_HOME="$RUNNER_TEMP/data"
+          xvfb-run -a "$app" > app.log 2>&1 &
+          sleep 20
+          if ! pgrep -f llmcc-app > /dev/null; then cat app.log; echo "LLMCC se cerró al arrancar"; exit 1; fi
+          pkill -f llmcc-app || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: llmcc-desktop-linux-ci
+          path: |
+            target/release/bundle/appimage/*.AppImage
+            target/release/bundle/deb/*.deb

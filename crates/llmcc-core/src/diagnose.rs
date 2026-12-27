@@ -549,7 +549,8 @@ pub fn analyze(lines: &[String], ctx: &LoadContext) -> Vec<Finding> {
             Severity::Warning,
             "Carga lenta por mmap",
             match slow {
-                Some(m) => format!("La carga leyó a unos {m:.0} MB/s con mmap: Windows va trayendo el archivo a trozos desde el disco, y en discos lentos, de red o con poca RAM libre eso se nota mucho."),
+                Some(m) if cfg!(windows) => format!("La carga leyó a unos {m:.0} MB/s con mmap: Windows va trayendo el archivo a trozos desde el disco, y en discos lentos, de red o con poca RAM libre eso se nota mucho."),
+                Some(m) => format!("La carga leyó a unos {m:.0} MB/s con mmap: el sistema va trayendo el archivo a trozos desde el disco, y en discos lentos, de red o con poca RAM libre eso se nota mucho."),
                 None => "llama-server avisa de que con esta configuración (tensores en la CPU con mmap) la carga y la inferencia son más lentas.".into(),
             },
             &[
@@ -703,7 +704,11 @@ pub fn from_engine_error(e: &EngineError, ctx: &LoadContext) -> Vec<Finding> {
             format!("llama-server no estuvo listo en {} s.", d.as_secs()),
             &[
                 "Si el disco es lento, prueba sin mmap o mueve el modelo a un SSD.",
-                "Si la memoria está al límite, Windows puede estar paginando: libera RAM.",
+                if cfg!(windows) {
+                    "Si la memoria está al límite, Windows puede estar paginando: libera RAM."
+                } else {
+                    "Si la memoria está al límite, el sistema puede estar usando la memoria de intercambio (swap): libera RAM."
+                },
             ],
             None,
         )],

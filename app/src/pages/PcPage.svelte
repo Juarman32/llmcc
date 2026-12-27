@@ -6,6 +6,7 @@
   import Icon from "../lib/Icon.svelte";
   import Ring from "../lib/Ring.svelte";
   import { IS_WEB } from "../lib/edition";
+  import { isWindowsDesktop } from "../lib/platform";
 
   const hw = $derived(app.hw);
   const ramUsed = $derived(hw ? hw.memory.total - hw.memory.available : 0);
@@ -20,7 +21,7 @@
     if (!app.library) app.loadLibrary();
     api.benchmarks(null).then((b) => (benches = b)).catch(() => {});
     hermesApi.info().then((h) => (hermes = h)).catch(() => {});
-    if (!IS_WEB) strataApi.info(false).then((i) => {
+    if (isWindowsDesktop()) strataApi.info(false).then((i) => {
       strata = i;
       if (i.installed) {
         strataApi.installed().then((m) => (strataModels = m)).catch(() => {});
@@ -112,7 +113,7 @@
           <div><dt>Total</dt><dd>{bytes(hw.memory.total)}</dd></div>
           <div><dt>En uso</dt><dd>{bytes(ramUsed)}</dd></div>
           {#if hw.memory.swap_total > 0}
-            <div><dt>Paginación</dt><dd>{bytes(hw.memory.swap_used)} / {bytes(hw.memory.swap_total)}</dd></div>
+            <div><dt>{isWindowsDesktop() ? "Paginación" : "Intercambio (swap)"}</dt><dd>{bytes(hw.memory.swap_used)} / {bytes(hw.memory.swap_total)}</dd></div>
           {/if}
         </dl>
       </div>
@@ -227,7 +228,7 @@
       {:else}<p class="muted small">Leyendo…</p>{/if}
     </article>
 
-{#if !IS_WEB}
+{#if isWindowsDesktop()}
     <article class="card tile">
       <div class="card-title"><Icon name="server" /> Strata</div>
       {#if strata?.installed}

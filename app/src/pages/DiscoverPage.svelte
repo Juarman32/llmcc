@@ -13,6 +13,7 @@
   import { ago, bytes, ctxLabel, pct } from "../lib/format";
   import Icon from "../lib/Icon.svelte";
   import { IS_WEB } from "../lib/edition";
+  import { isWindowsDesktop } from "../lib/platform";
 
   let query = $state(lastQuery);
   let results = $state<HfRepo[] | null>(lastResults);
@@ -126,7 +127,7 @@
 
 {#if showToken}
   <section class="card token">
-    <p class="small">Solo hace falta para repos con acceso restringido (Llama, Gemma…). {IS_WEB ? "Se guarda en el servidor, en el archivo hf-token de la carpeta de datos (solo lo lee LLMCC). También vale HF_TOKEN en /etc/llmcc/llmcc.env." : "Se guarda en el Administrador de credenciales de Windows, no en la base de datos de LLMCC."}</p>
+    <p class="small">Solo hace falta para repos con acceso restringido (Llama, Gemma…). {IS_WEB ? "Se guarda en el servidor, en el archivo hf-token de la carpeta de datos (solo lo lee LLMCC). También vale HF_TOKEN en /etc/llmcc/llmcc.env." : isWindowsDesktop() ? "Se guarda en el Administrador de credenciales de Windows, no en la base de datos de LLMCC." : "Se guarda en el archivo hf-token de la carpeta de datos de LLMCC, que solo puede leer tu usuario (permisos 600). También vale la variable HF_TOKEN."}</p>
     <form class="row" onsubmit={(e) => { e.preventDefault(); saveToken(); }}>
       <input class="input grow" type="password" placeholder={hasToken ? "Nuevo token (vacío = borrar)" : "hf_…"} bind:value={tokenDraft} autocomplete="off" aria-label="Token de Hugging Face" />
       <button class="btn" type="submit">{tokenDraft.trim() ? "Guardar" : hasToken ? "Borrar" : "Guardar"}</button>

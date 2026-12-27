@@ -131,6 +131,30 @@ const SYSTEM: &[&str] = &[
     "systemsettings",
     "widgets",
     "phoneexperiencehost",
+    // Linux: servidor gráfico, compositores y escritorios.
+    "xorg",
+    "xwayland",
+    "gnome-shell",
+    "mutter",
+    "kwin_wayland",
+    "kwin_x11",
+    "kwin",
+    "plasmashell",
+    "sddm-greeter",
+    "gdm-wayland-session",
+    "gdm-x-session",
+    "sway",
+    "hyprland",
+    "weston",
+    "cosmic-comp",
+    "xfwm4",
+    "marco",
+    "muffin",
+    "cinnamon",
+    "budgie-wm",
+    "systemd",
+    "pipewire",
+    "wireplumber",
 ];
 
 fn is_system(name: &str) -> bool {
@@ -150,6 +174,8 @@ pub fn watchdog_label(name: &str, cmd: &[String]) -> Option<String> {
         "cmd",
         "wscript",
         "cscript",
+        "bash",
+        "sh",
     ];
     if !interp.iter().any(|i| n == *i || n.starts_with("python3")) {
         return None;

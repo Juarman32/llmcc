@@ -93,12 +93,23 @@ pub fn set_token(t: Option<&str>) -> Result<(), HfError> {
             if let Some(d) = f.parent() {
                 let _ = std::fs::create_dir_all(d);
             }
-            std::fs::write(&f, t).map_err(|e| HfError::Keyring(e.to_string()))?;
+            // Se crea ya con permisos 600 (solo el usuario) en un temporal y
+            // se renombra: nunca existe legible por otros, ni a medias.
+            let tmp = f.with_extension("tmp");
+            let _ = std::fs::remove_file(&tmp);
+            let mut o = std::fs::OpenOptions::new();
+            o.write(true).create_new(true);
             #[cfg(unix)]
             {
-                use std::os::unix::fs::PermissionsExt;
-                let _ = std::fs::set_permissions(&f, std::fs::Permissions::from_mode(0o600));
+                use std::os::unix::fs::OpenOptionsExt;
+                o.mode(0o600);
             }
+            let mut file = o.open(&tmp).map_err(|e| HfError::Keyring(e.to_string()))?;
+            std::io::Write::write_all(&mut file, t.as_bytes())
+                .and_then(|_| file.sync_all())
+                .map_err(|e| HfError::Keyring(e.to_string()))?;
+            drop(file);
+            std::fs::rename(&tmp, &f).map_err(|e| HfError::Keyring(e.to_string()))?;
             Ok(())
         }
         None => match std::fs::remove_file(&f) {

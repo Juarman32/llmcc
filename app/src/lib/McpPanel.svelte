@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isWindowsDesktop } from "./platform";
   // Servidores MCP del chat: alta, edición, prueba (lista sus tools y su coste) y baja.
   import { chatApi, type McpServer, type McpTool } from "./api";
   import { app } from "./state.svelte";
@@ -76,7 +77,7 @@
 
   <form class="form" onsubmit={(e) => { e.preventDefault(); submit(); }}>
     <label>Nombre <input class="input sm" bind:value={draft.name} placeholder="fs" required /></label>
-    <label>Comando <input class="input sm" bind:value={draft.command} placeholder="npx, uvx, python o una ruta .exe" required /></label>
+    <label>Comando <input class="input sm" bind:value={draft.command} placeholder={isWindowsDesktop() ? "npx, uvx, python o una ruta .exe" : "npx, uvx, python3 o una ruta"} required /></label>
     <label class="wide">Argumentos (uno por línea) <textarea class="input sm" rows="3" bind:value={draft.args}></textarea></label>
     <label>Variables (NOMBRE=valor, una por línea) <textarea class="input sm" rows="3" bind:value={draft.env}></textarea></label>
     <label>Carpeta de trabajo <input class="input sm" bind:value={draft.cwd} placeholder="opcional" /></label>

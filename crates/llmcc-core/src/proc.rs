@@ -180,7 +180,10 @@ pub fn env_fixes() -> &'static [(String, Option<OsString>)] {
     static FIXES: std::sync::OnceLock<Vec<(String, Option<OsString>)>> = std::sync::OnceLock::new();
     FIXES.get_or_init(|| match std::env::var_os("APPDIR") {
         Some(dir) if cfg!(target_os = "linux") && std::env::var_os("APPIMAGE").is_some() => {
-            compute_fixes(Path::new(&dir), |k| std::env::var_os(k))
+            let vars: Vec<(String, OsString)> = std::env::vars_os()
+                .filter_map(|(k, v)| Some((k.into_string().ok()?, v)))
+                .collect();
+            compute_fixes(Path::new(&dir), &vars)
         }
         _ => Vec::new(),
     })
@@ -203,33 +206,20 @@ const PATH_LISTS: &[&str] = &[
     "PERLLIB",
     "QT_PLUGIN_PATH",
 ];
-/// Variables de un solo valor que, si apuntan dentro del AppImage, sobran.
-const SINGLE: &[&str] = &[
-    "GDK_PIXBUF_MODULE_FILE",
-    "GDK_PIXBUF_MODULEDIR",
-    "GTK_EXE_PREFIX",
-    "GTK_DATA_PREFIX",
-    "GTK_IM_MODULE_FILE",
-    "GST_PLUGIN_SCANNER",
-    "GST_PLUGIN_SCANNER_1_0",
-    "PYTHONHOME",
-    "WEBKIT_EXEC_PATH",
-    "WEBKIT_INJECTED_BUNDLE_PATH",
-];
-
-fn compute_fixes(
-    appdir: &Path,
-    get: impl Fn(&str) -> Option<OsString>,
-) -> Vec<(String, Option<OsString>)> {
+fn compute_fixes(appdir: &Path, vars: &[(String, OsString)]) -> Vec<(String, Option<OsString>)> {
     let root = appdir.to_string_lossy().trim_end_matches('/').to_string();
     if root.is_empty() || root == "/" {
         return Vec::new();
     }
+    let get = |k: &str| {
+        vars.iter()
+            .find(|(n, _)| n == k)
+            .map(|(_, v)| v.to_string_lossy())
+    };
     let inside = |s: &str| s == root || s.starts_with(&format!("{root}/"));
     let mut out = Vec::new();
     for k in PATH_LISTS {
         let Some(v) = get(k) else { continue };
-        let v = v.to_string_lossy().into_owned();
         let kept: Vec<&str> = v
             .split(':')
             .filter(|p| !p.is_empty() && !inside(p))
@@ -245,13 +235,25 @@ fn compute_fixes(
         };
         out.push((k.to_string(), val));
     }
-    for k in SINGLE {
-        if get(k).is_some_and(|v| inside(&v.to_string_lossy())) {
-            out.push((k.to_string(), None));
+    // Cualquier otra variable que apunte dentro del AppImage (GIO_MODULE_DIR,
+    // GDK_PIXBUF_MODULE_FILE, PYTHONHOME…): sobra fuera de él.
+    for (k, v) in vars {
+        if PATH_LISTS.contains(&k.as_str()) {
+            continue;
+        }
+        if inside(v.to_string_lossy().split(':').next().unwrap_or("")) {
+            out.push((k.clone(), None));
         }
     }
-    for k in ["APPDIR", "APPIMAGE", "ARGV0", "OWD"] {
-        if get(k).is_some() {
+    // El tema que fija el arranque del AppImage (gancho GTK de linuxdeploy):
+    // GTK_THEME = APPIMAGE_GTK_THEME. Si coinciden, no lo puso el usuario.
+    if let (Some(t), Some(a)) = (get("GTK_THEME"), get("APPIMAGE_GTK_THEME"))
+        && t == a
+    {
+        out.push(("GTK_THEME".into(), None));
+    }
+    for k in ["APPDIR", "APPIMAGE", "ARGV0", "OWD", "APPIMAGE_GTK_THEME"] {
+        if get(k).is_some() && !out.iter().any(|(n, _)| n == k) {
             out.push((k.to_string(), None));
         }
     }
@@ -264,38 +266,60 @@ mod tests {
 
     #[test]
     fn appimage_env_is_cleaned_for_children() {
-        let env = |k: &str| -> Option<OsString> {
-            Some(OsString::from(match k {
-                "APPDIR" => "/tmp/.mount_LLMCCx",
-                "APPIMAGE" => "/home/u/Apps/LLMCC.AppImage",
-                "LD_LIBRARY_PATH" => "/tmp/.mount_LLMCCx/usr/lib:/tmp/.mount_LLMCCx/usr/lib/x86_64",
-                "PATH" => "/tmp/.mount_LLMCCx/usr/bin:/usr/local/bin:/usr/bin",
-                "XDG_DATA_DIRS" => "/tmp/.mount_LLMCCx/usr/share:/usr/share",
-                "GDK_PIXBUF_MODULE_FILE" => "/tmp/.mount_LLMCCx/usr/lib/loaders.cache",
-                "GTK_THEME" => "Adwaita:dark",
-                "HOME" => "/home/u",
-                _ => return None,
-            }))
+        let vars = |l: &[(&str, &str)]| -> Vec<(String, OsString)> {
+            l.iter()
+                .map(|(k, v)| (k.to_string(), OsString::from(v)))
+                .collect()
         };
-        let f = compute_fixes(Path::new("/tmp/.mount_LLMCCx"), env);
+        let env = vars(&[
+            ("APPDIR", "/tmp/.mount_LLMCCx"),
+            ("APPIMAGE", "/home/u/Apps/LLMCC.AppImage"),
+            (
+                "LD_LIBRARY_PATH",
+                "/tmp/.mount_LLMCCx/usr/lib:/tmp/.mount_LLMCCx/usr/lib/x86_64",
+            ),
+            ("PATH", "/tmp/.mount_LLMCCx/usr/bin:/usr/local/bin:/usr/bin"),
+            ("XDG_DATA_DIRS", "/tmp/.mount_LLMCCx/usr/share:/usr/share"),
+            (
+                "GDK_PIXBUF_MODULE_FILE",
+                "/tmp/.mount_LLMCCx/usr/lib/loaders.cache",
+            ),
+            ("GIO_MODULE_DIR", "/tmp/.mount_LLMCCx/usr/lib/gio/modules"),
+            ("GTK_THEME", "Adwaita:dark"),
+            ("HOME", "/home/u"),
+        ]);
+        let f = compute_fixes(Path::new("/tmp/.mount_LLMCCx"), &env);
         let get = |k: &str| f.iter().find(|(n, _)| n == k).map(|(_, v)| v.clone());
         assert_eq!(get("LD_LIBRARY_PATH"), Some(None));
         assert_eq!(get("PATH"), Some(Some("/usr/local/bin:/usr/bin".into())));
         assert_eq!(get("XDG_DATA_DIRS"), Some(Some("/usr/share".into())));
         assert_eq!(get("GDK_PIXBUF_MODULE_FILE"), Some(None));
+        assert_eq!(get("GIO_MODULE_DIR"), Some(None));
         assert_eq!(get("APPIMAGE"), Some(None));
         // Lo que no viene del AppImage no se toca.
         assert_eq!(get("GTK_THEME"), None);
         assert_eq!(get("HOME"), None);
         // Un prefijo parecido no cuenta como dentro.
-        let f = compute_fixes(Path::new("/tmp/.mount_LLMCCx"), |k| {
-            (k == "PATH").then(|| OsString::from("/tmp/.mount_LLMCCxyz/bin:/usr/bin"))
-        });
+        let f = compute_fixes(
+            Path::new("/tmp/.mount_LLMCCx"),
+            &vars(&[("PATH", "/tmp/.mount_LLMCCxyz/bin:/usr/bin")]),
+        );
         assert!(f.is_empty());
+        // El tema que pone el arranque del AppImage se quita; el del usuario no.
+        let f = compute_fixes(
+            Path::new("/tmp/.mount_LLMCCx"),
+            &vars(&[
+                ("GTK_THEME", "Adwaita:light"),
+                ("APPIMAGE_GTK_THEME", "Adwaita:light"),
+            ]),
+        );
+        assert!(f.contains(&("GTK_THEME".into(), None)));
+        assert!(f.contains(&("APPIMAGE_GTK_THEME".into(), None)));
     }
 
     #[test]
     fn no_fixes_outside_appimage() {
-        assert!(compute_fixes(Path::new("/"), |_| Some(OsString::from("/usr/bin"))).is_empty());
+        let v = vec![("PATH".to_string(), OsString::from("/usr/bin"))];
+        assert!(compute_fixes(Path::new("/"), &v).is_empty());
     }
 }

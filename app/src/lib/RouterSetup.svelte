@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { isWindowsDesktop } from "./platform";
   // «Crear/vincular router para exportar a Hermes»: para quien no tiene router.
   // Vincular = elegir o buscar uno que ya existe. Crear = LLMCC monta el suyo
   // (LLMCC.exe --router), que hace lo mismo que el ia-router.py original.
@@ -47,7 +48,7 @@
     try {
       const warn = await hermesApi.routerCreate(dir, app.serverPath, rport, lport, autostart);
       app.notice = `Router creado y en marcha en el puerto ${rport}. Ya puedes «Enviar a Hermes».` +
-        (warn ? ` No se activó el arranque con Windows (${warn}); el router funciona igual y puedes activarlo luego en la tarjeta de Hermes.` : "");
+        (warn ? (isWindowsDesktop() ? ` No se activó el arranque con Windows (${warn}); el router funciona igual y puedes activarlo luego en la tarjeta de Hermes.` : ` No se activó el arranque al iniciar sesión (${warn}); el router funciona igual y puedes activarlo luego en la tarjeta de Hermes.`) : "");
       app.hermesRev++;
     } catch (e) { error = String(e); logUi("error", `Crear router: ${error}`); }
     busy = null;
@@ -94,7 +95,7 @@
           </label>
           <label class="field"><span>llama-server</span>
             <div class="inline">
-              <input class="input grow mono" bind:value={app.serverPath} placeholder="Ruta de llama-server.exe" />
+              <input class="input grow mono" bind:value={app.serverPath} placeholder={isWindowsDesktop() ? "Ruta de llama-server.exe" : "Ruta de llama-server"} />
               <button class="btn icon" onclick={() => app.scanServers()} disabled={app.scanningServers} aria-label="Buscar llama-server en todo el PC" title="Buscar en todo el PC"><Icon name="search" /></button>
             </div>
           </label>
@@ -104,7 +105,7 @@
         {#if IS_WEB}
           <p class="small muted">El router arranca con el servicio de LLMCC y escucha en la red (para Hermes en otro CT o máquina). No ocupa memoria hasta que Hermes pide un modelo. Al crearlo verás el bloque para pegar en el config.yaml de Hermes.</p>
         {:else}
-        <label class="switch small"><input type="checkbox" bind:checked={autostart} /> Arrancar el router con Windows (no ocupa memoria hasta que Hermes pide un modelo)</label>
+        <label class="switch small"><input type="checkbox" bind:checked={autostart} /> {isWindowsDesktop() ? "Arrancar el router con Windows (no ocupa memoria hasta que Hermes pide un modelo)" : "Arrancar el router al iniciar sesión (no ocupa memoria hasta que Hermes pide un modelo)"}</label>
         {/if}
         {#if !IS_WEB && !hermesYaml}
           <p class="small warn-text"><Icon name="alert" size={13} /> No encuentro el config.yaml de Hermes en este PC. El router funcionará, pero para que Hermes vea los modelos hace falta tener Hermes instalado (o abrirlo una vez).</p>
