@@ -28,8 +28,14 @@ jobs:
         working-directory: app
   app-linux:
     # Las releases se compilan en 22.04: el AppImage funciona en sistemas con
-    # una glibc igual o más nueva.
-    runs-on: ubuntu-22.04
+    # una glibc igual o más nueva. También ARM64, como en la release.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: ubuntu-22.04, arch: x86_64 }
+          - { runner: ubuntu-22.04-arm, arch: aarch64 }
+    runs-on: ${{ matrix.runner }}
     steps:
       - uses: actions/checkout@v4
       - name: Dependencias de Tauri
@@ -60,7 +66,7 @@ jobs:
           pkill -f llmcc-app || true
       - uses: actions/upload-artifact@v4
         with:
-          name: llmcc-desktop-linux-ci
+          name: llmcc-desktop-linux-ci-${{ matrix.arch }}
           path: |
             target/release/bundle/appimage/*.AppImage
             target/release/bundle/deb/*.deb
